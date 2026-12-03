@@ -38,6 +38,8 @@ final class AppRepo {
         String subtitle;
         /** When set, the card sends this broadcast instead of starting {@link #component}. */
         Intent broadcast;
+        /** One of {@link StockMenus}: opened there, {@link #component} is only its key. */
+        boolean stockMenu;
         /** A hidden app, shown greyed with a crossed-out eye after the other apps in edit mode; a tap shows it again. */
         boolean hiddenApp;
 
@@ -93,6 +95,7 @@ final class AppRepo {
         List<ResolveInfo> infos = pm.queryIntentActivities(main, 0);
         Set<String> hidden = hidden();
         Projection.State proj = Projection.read(ctx);
+        List<String> menus = StockMenus.available(ctx);
         List<Entry> out = new ArrayList<Entry>();
         for (ResolveInfo ri : infos) {
             String pkg = ri.activityInfo.packageName;
@@ -100,6 +103,7 @@ final class AppRepo {
             ComponentName cn = new ComponentName(pkg, ri.activityInfo.name);
             String key = cn.flattenToShortString();
             if (Curated.SKIP.contains(key)) continue;
+            if (StockMenus.covers(menus, key)) continue;   // has its card from addStockMenus
             // ccNC Plug-in Hybrid is installed on every car but only shown on a PHEV: one whose firmware has the
             // stock PHEV app (com.hkmc.daudio.app.phev2; EV and other firmwares don't carry it).
             if (PHEV_PKG.equals(pkg) && !installed(STOCK_PHEV_PKG)) continue;
@@ -138,6 +142,7 @@ final class AppRepo {
         }
         addHiddenLaunchers(pm, hidden, withHidden, out);
         addWeather(pm, hidden, withHidden, out);
+        addStockMenus(menus, hidden, withHidden, out);
         if (proj.none()) addProjectionPlaceholder(pm, hidden, withHidden, out);
         sort(out);
         return out;
@@ -241,6 +246,18 @@ final class AppRepo {
         e.art = dev.ccnc.common.Art.icon(ctx, "weather");
         e.broadcast = new Intent(Curated.WEATHER_SHORTCUT);
         out.add(e);
+    }
+
+    /** The Korean stock home's own menus (valet mode, rear talk, ...): not launchable apps, see StockMenus. */
+    private void addStockMenus(List<String> menus, Set<String> hidden, boolean withHidden, List<Entry> out) {
+        for (String key : menus) {
+            if (!withHidden && hidden.contains(key)) continue;
+            Curated.Card card = Curated.get(key);
+            Entry e = new Entry(ComponentName.unflattenFromString(key), card.label, card.kind, null);
+            e.art = dev.ccnc.common.Art.icon(ctx, card.icon);
+            e.stockMenu = true;
+            out.add(e);
+        }
     }
 
     static Icons.Kind classify(String pkg, String cls, String label) {

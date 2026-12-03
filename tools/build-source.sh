@@ -25,7 +25,7 @@ for a in $APPS; do
   rm -rf "$com/assets" "$com/assets-da" "$com/fonts" "$W/x"
   mkdir -p "$com/assets-da" "$com/fonts" "$app/assets" "$app/assets-local" "$app/src/assets" "$app/src/main/assets" "$W/x"
   unzip -q "$off" 'assets/*' -d "$W/x" && mv "$W/x/assets" "$com/assets"
-  if unzip -Z1 "$off" | grep -q '^res/raw/'; then
+  if unzip -Z1 "$off" 'res/raw/*' >/dev/null 2>&1; then
     unzip -q -o "$off" 'res/raw/*' -d "$W/x" && mkdir -p "$app/src/main/res/raw" && cp "$W/x/res/raw/"* "$app/src/main/res/raw/"
   fi
   if (cd "$app" && KEYSTORE="$W/test.jks" bash ./build.sh) > "$W/log/$a.log" 2>&1; then

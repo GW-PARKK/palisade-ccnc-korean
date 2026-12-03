@@ -140,6 +140,9 @@ final class BluetoothSectionDevices {
         catch (Throwable t) { Log.w(TAG, "bt: " + m + " failed: " + t); return null; }
     }
 
+    /** 핸즈프리로 연결된 전화기가 있는가(순정 iP.ah: IbtcmGetHfpConnectedDevice). */
+    static boolean handsFree(Context x) { return btcmCall(x, "IbtcmGetHfpConnectedDevice", new Class<?>[0]) != null; }
+
     private static boolean[] btcmProfiles(Context x, BluetoothDevice d) {
         try {
             if (btcm == null) {

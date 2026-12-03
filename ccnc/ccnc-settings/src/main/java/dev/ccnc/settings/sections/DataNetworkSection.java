@@ -83,7 +83,9 @@ public final class DataNetworkSection extends Section {
         c.tab(title, new Fn.Build() {
             @Override public void build(Page p) {
                 p.heading(p.word(8024, "Activate Service"));
-                p.note("Bluelink activation is carried out by the unit's telematics service and cannot be started from ccNC Setup.");
+                // 한글판: 가입·해지·고객센터 연결은 순정 블루링크 설정 화면이 한다(밖에서 열 수 있는 화면).
+                p.activity("Open Stock Screen", new android.content.Intent("com.hkmc.telematics.apps.intent.BluelinkUvoSettingsMenu")
+                        .setPackage("com.hkmc.telematics.apps.Vrm.main"));
                 p.heading(p.word(8026, "Modem Information"));
                 if (dev.ccnc.settings.api.Demo.on()) { // emulator demo: invented identifiers
                     p.info("IMEI", "000000000000000");

@@ -90,7 +90,7 @@ public final class GeneralSection extends Section {
                             new Fn.Bool() { @Override public boolean get() { return st.dst(x); } },
                             new Fn.SetBool() { @Override public void set(boolean on) { st.setDst(x, on); } });
                 }
-                timeZone(p, x);
+                if (!GeneralStock.lx2) timeZone(p, x); // 한국형 순정 화면에는 시간대 항목이 없다
                 if (!st.gpsAuto(x)) manualTime(p, x);
             }
         });
@@ -292,7 +292,8 @@ public final class GeneralSection extends Section {
     // ---- Units (stock UnitSetting) ----------------------------------------------------------------------
 
     private static void units(Category c, final Context x, final GeneralStock st) {
-        if (!st.available() || !st.boolOr(GeneralStock.UNITS, "fU", true)) return;
+        if (!st.available() || !st.boolOr(GeneralStock.UNITS, GeneralStock.UNIT_CHECK, true)) return;
+        if (GeneralStock.lx2) { unitsLx2(c, st); return; }
         final boolean ev = Car.pkg(x, "com.hkmc.daudio.app.ev3") != null;
         // {getter/setter suffix, title string, option strings...}; values are 1-based in this order.
         final String[][] rows = {
@@ -327,17 +328,84 @@ public final class GeneralSection extends Section {
         });
     }
 
+    /**
+     * LX2PE 순정 UnitSetting이 읽고 쓰는 값 그대로. 항목마다 시작 값이 다르고, 공기압은 읽는 값(0~2)과 쓰는 값(1~3)이 다르다.
+     */
+    private static void unitsLx2(Category c, final GeneralStock st) {
+        final int temp = st.intCall0(GeneralStock.UNITS, "gd") > 0 ? 0 : 1; // 온도를 읽는 값은 차량 통신 세대에 따라 0 또는 1부터
+        final Object[][] rows = {
+                // 함수 이름, 글자 이름, 기본 글자, 읽는 첫 값, 쓰는 첫 값, 선택지
+                {"DistanceSpeedUnit", "unit_distance", "거리, 속도 단위", 0, 0, new String[] {"km", "mile"}},
+                {"TemperatureUnit", "unit_temperature", "온도 단위", temp, 1, new String[] {"℃", "℉"}},
+                {"FuelEfficiencyUnitKm", "unit_fuel_efficiency", "연비 단위", 1, 1, new String[] {"km/L", "L/100km"}},
+                {"FuelEfficiencyUnitMile", "unit_fuel_efficiency", "연비 단위", 1, 1, new String[] {"MPG (US Gallon)", "MPG (UK Gallon)"}},
+                {"TireAirPressure", "unit_tyre_pressure", "타이어 공기압 단위", 0, 1, new String[] {"psi", "kPa", "bar"}},
+                {"TorqueUnit", "unit_torque", "토크 단위", 1, 1, new String[] {"Nm", "lb-ft"}},
+        };
+        boolean any = false;
+        for (Object[] r : rows) if (unit(st, r) >= 0) any = true;
+        if (!any) return;
+        c.tab(c.word(3023, st.str("unit_tab", "단위 설정")), new Fn.Build() {
+            @Override public void build(final Page p) {
+                boolean mile = st.intCall0(GeneralStock.UNITS, "getDistanceSpeedUnit") == 1;
+                for (final Object[] r : rows) {
+                    if (unit(st, r) < 0) continue;
+                    if (r[0].equals("FuelEfficiencyUnitKm") && mile || r[0].equals("FuelEfficiencyUnitMile") && !mile) continue;
+                    final String[] labels = (String[]) r[5];
+                    p.segmented(st.str((String) r[1], (String) r[2]), labels,
+                            new Fn.Int() { @Override public int get() { return unit(st, r); } },
+                            new Fn.SetInt() { @Override public void set(int v) {
+                                if (v < 0 || v >= labels.length || v == unit(st, r)) return;
+                                st.intSet1(GeneralStock.UNITS, "set" + r[0], (Integer) r[4] + v);
+                                new android.os.Handler().postDelayed(new Runnable() { @Override public void run() { p.host().refresh(); } }, 800);
+                            } });
+                }
+            }
+        });
+    }
+
+    /** 지금 단위의 순서(0부터), 이 차에 없는 항목은 -1. */
+    private static int unit(GeneralStock st, Object[] r) {
+        int v = st.intCall0(GeneralStock.UNITS, "get" + r[0]) - (Integer) r[3];
+        return v >= 0 && v < ((String[]) r[5]).length ? v : -1;
+    }
+
     private static void mediaOptions(Category c, final GeneralStock st) {
         // Media Options (stock LastModeSetting, tab when Utils.wh()): "Display Media Change Notifications" =
         // Settings.System media_notification via the stock profile-aware helper dv.H()/dv.i().
         if (!st.bool(GeneralStock.UTILS, GeneralStock.MEDIA_CHECK) || st.intCall(GeneralStock.MEDIA_NOTI, "H") < 0) return;
         c.tab(c.word(3051, "Media Options"), new Fn.Build() {
             @Override public void build(Page p) {
+                if (GeneralStock.lx2) lastMode(p, st);
                 p.toggle(st.str("media_notification_item_title", "Display Media Change Notifications"),
                         new Fn.Bool() { @Override public boolean get() { return st.intCall(GeneralStock.MEDIA_NOTI, "H") == 1; } },
-                        new Fn.SetBool() { @Override public void set(boolean on) { st.intSet(GeneralStock.MEDIA_NOTI, "i", on ? 1 : 0); } });
+                        new Fn.SetBool() { @Override public void set(boolean on) { st.intSet(GeneralStock.MEDIA_NOTI, GeneralStock.NOTI_SET, on ? 1 : 0); } });
             }
         });
+    }
+
+    /**
+     * 순정 LastModeSetting의 앞 두 항목.
+     *   자동 재생 안 함: Settings.System keep_last_mode(프로필별, 0 = 켜짐)를 순정 함수로 저장하고 ModeManager에도 알린다.
+     *   재생 유지하기: DisplaySettingFwManager.setAdmEnable(2 켜기 / 1 끄기). 순정처럼 Utils.ub()일 때만 있다.
+     */
+    private static void lastMode(final Page p, final GeneralStock st) {
+        final String last = PKG + ".ci";
+        p.toggle(st.str("play_last_media_title", "시동 켤 때 미디어 자동 재생 안 함"),
+                new Fn.Bool() { @Override public boolean get() { return st.intCall(last, "H") == 0; } },
+                new Fn.SetBool() { @Override public void set(boolean on) {
+                    int v = on ? 0 : 1;
+                    st.intSet(last, "j", v);
+                    Car.setInt(Car.manager(p.context(), "com.hkmc.mode.ModeManager"), "sendAutoLastPlayStatus", v);
+                } });
+        final Object fw = st.bool(GeneralStock.UTILS, "ub") ? Car.manager(p.context(), "com.hkmc.displaysettingfw.DisplaySettingFwManager") : null;
+        if (fw == null) return;
+        p.toggle(st.str(st.bool(GeneralStock.UTILS, "uv") ? "audio_system_stay_title" : "audio_system_stay_title_av", "시동 끌 때 미디어 재생 유지하기"),
+                new Fn.Bool() { @Override public boolean get() { return Car.getInt(fw, "isAdmEnable", 0) == 2; } },
+                new Fn.SetBool() { @Override public void set(boolean on) {
+                    Car.setInt(fw, "setAdmEnable", on ? 2 : 1);
+                    new android.os.Handler().postDelayed(new Runnable() { @Override public void run() { p.host().refresh(); } }, 700);
+                } });
     }
 
     /** Value of Settings.System time_12_24 style keys (string). */

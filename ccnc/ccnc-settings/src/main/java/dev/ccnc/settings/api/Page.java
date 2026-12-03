@@ -363,13 +363,68 @@ public final class Page {
             seg.setOnClickListener(new View.OnClickListener() {
                 @Override public void onClick(View v) { try { set.set(idx); } catch (Throwable ignored) { } host.refresh(); }
             });
-            sw.addView(seg, new LinearLayout.LayoutParams(278, 78));
+            sw.addView(seg, new LinearLayout.LayoutParams(labels.length > 3 ? (Skin.LIST_W - 74) / labels.length : 278, 78)); // 4칸부터는 목록 폭에 맞춘다
         }
         r.addView(sw, lp(-2, 78, 37, 18 + 40 + 35));
         r.setMinimumHeight(18 + 40 + 35 + 78 + 30);
         line(r);
         add(r, 18 + 40 + 35 + 78 + 30);
         return new Row(r, tv, null);
+    }
+
+    // ---- stepper (한글판) -----------------------------------------------------------------------
+
+    /** 단계가 많은 항목: 제목 오른쪽에 - 값 +. 누를 때마다 한 단계씩 바뀐다. */
+    public Row stepper(String t, final String[] labels, final Fn.Int get, final Fn.SetInt set) {
+        FrameLayout r = new FrameLayout(c);
+        TextView tv = Skin.text(c, t, 32, Skin.fg(), true, 40, 2);
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(Skin.LIST_W - 44 - 340, -2, Gravity.CENTER_VERTICAL);
+        tl.leftMargin = 44;
+        r.addView(tv, tl);
+        int cur = safe(get);
+        TextView val = Skin.text(c, cur >= 0 && cur < labels.length ? labels[cur] : "-", 32, Skin.fg(), true, 40, 1);
+        val.setGravity(Gravity.CENTER);
+        r.addView(val, lp(110, 124, Skin.LIST_W - 222, 0));
+        val.setGravity(Gravity.CENTER);
+        r.addView(step(false, labels.length, get, set), lp(112, 124, Skin.LIST_W - 334, 0));
+        r.addView(step(true, labels.length, get, set), lp(112, 124, Skin.LIST_W - 112, 0));
+        r.setMinimumHeight(124);
+        line(r);
+        add(r, 124);
+        return new Row(r, tv, val);
+    }
+
+    private View step(final boolean plus, final int n, final Fn.Int get, final Fn.SetInt set) {
+        FrameLayout hit = new FrameLayout(c); // 누르기 쉽게 그림보다 넓은 영역
+        FrameLayout b = new FrameLayout(c);
+        b.setBackground(Skin.states(c, "bco_sp_btn_bg"));
+        b.addView(Skin.image(c, Skin.statesInked(c, plus ? "bco_sp_ic_plus" : "bco_sp_ic_minus")), new FrameLayout.LayoutParams(60, 60));
+        b.setDuplicateParentStateEnabled(true);
+        hit.addView(b, new FrameLayout.LayoutParams(60, 60, Gravity.CENTER));
+        int cur = safe(get);
+        hit.setEnabled(plus ? cur < n - 1 : cur > 0);
+        hit.setOnClickListener(new View.OnClickListener() {
+            @Override public void onClick(View v) {
+                int i = safe(get) + (plus ? 1 : -1);
+                if (i >= 0 && i < n) try { set.set(i); } catch (Throwable ignored) { }
+                host.refresh();
+            }
+        });
+        return hit;
+    }
+
+    /** 이 화면이 실제로 보이는 동안 true, 다른 화면으로 가거나 앱이 가려지면 false. 다시 그릴 때는 false 뒤에 바로 true가 온다. */
+    public void watch(final Fn.SetBool visible) {
+        add(new View(c) {
+            @Override protected void onWindowVisibilityChanged(int v) {
+                super.onWindowVisibilityChanged(v);
+                try { visible.set(v == VISIBLE); } catch (Throwable ignored) { }
+            }
+            @Override protected void onDetachedFromWindow() {
+                super.onDetachedFromWindow();
+                try { visible.set(false); } catch (Throwable ignored) { }
+            }
+        }, 0);
     }
 
     // ---- plumbing -----------------------------------------------------------------------------

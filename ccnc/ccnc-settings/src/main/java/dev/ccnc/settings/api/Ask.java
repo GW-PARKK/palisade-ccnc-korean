@@ -42,6 +42,14 @@ public final class Ask {
      * The buttons sit on the driver's side (OK nearest the driver): mirrored for right-hand drive.
      */
     public static void text(final Activity a, String title, String initial, boolean password, int maxLen, final Text done) {
+        entry(a, title, initial, password ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS, maxLen, done);
+    }
+
+    /** 한글판: 숫자만 입력받는다. */
+    public static void number(Activity a, String title, int maxLen, Text done) { entry(a, title, null, InputType.TYPE_CLASS_NUMBER, maxLen, done); }
+
+    private static void entry(final Activity a, String title, String initial, int type, int maxLen, final Text done) {
         try {
             final Dialog d = new Dialog(a, android.R.style.Theme_Translucent_NoTitleBar_Fullscreen);
             d.requestWindowFeature(Window.FEATURE_NO_TITLE);
@@ -68,8 +76,7 @@ public final class Ask {
             e.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
             e.setTextColor(Palette.TEXT);
             e.setTypeface(Fonts.get(a, Fonts.REGULAR));
-            e.setInputType(password ? InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
-                    : InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
+            e.setInputType(type);
             if (maxLen > 0) e.setFilters(new InputFilter[] { new InputFilter.LengthFilter(maxLen) });
             GradientDrawable eb = new GradientDrawable();
             eb.setColor(Palette.LIGHT ? 0x0F000000 : 0x33000000);
@@ -84,7 +91,7 @@ public final class Ask {
 
             LinearLayout row = new LinearLayout(a);
             row.setGravity(Drive.rhd(a) ? Gravity.RIGHT : Gravity.LEFT);
-            TextView ok = button(a, "OK", true, dp), cancel = button(a, "Cancel", false, dp);
+            final TextView ok = button(a, "OK", true, dp), cancel = button(a, "Cancel", false, dp);
             LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-2, -2);
             if (Drive.rhd(a)) {
                 gap.rightMargin = Math.round(12 * dp);
@@ -104,10 +111,20 @@ public final class Ask {
                 d.dismiss();
                 try { done.onText(s); } catch (Throwable ignored) { }
             } });
+            if (type == InputType.TYPE_CLASS_NUMBER) { // 자판의 완료 키로도 확인된다(자판이 크면 아래 버튼이 가려질 수 있다)
+                e.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+                e.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+                    @Override public boolean onEditorAction(TextView v, int id, android.view.KeyEvent k) {
+                        if (id != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+                        ok.performClick();
+                        return true;
+                    }
+                });
+            }
             cancel.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Chrome.beep(a); d.dismiss(); } });
 
             FrameLayout.LayoutParams bl = new FrameLayout.LayoutParams(Math.round(760 * dp), -2, Gravity.CENTER_HORIZONTAL | Gravity.TOP);
-            bl.topMargin = Math.round(40 * dp);
+            bl.topMargin = Math.round((type == InputType.TYPE_CLASS_NUMBER ? 6 : 40) * dp);
             root.addView(box, bl);
             d.setContentView(root);
             d.show();

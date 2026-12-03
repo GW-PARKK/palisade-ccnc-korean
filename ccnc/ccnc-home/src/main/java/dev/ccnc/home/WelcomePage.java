@@ -233,7 +233,7 @@ final class WelcomePage extends View {
             c.drawText(ap, side + clock.measureText(tm) + 8f * dp, clockBase, ampm);
         }
         date.setTextSize(24f * dp);
-        String d = new SimpleDateFormat("EEEE, MMMM d", loc).format(now);
+        String d = new SimpleDateFormat("ko".equals(loc.getLanguage()) ? "M월 d일 EEEE" : "EEEE, MMMM d", loc).format(now);
         c.drawText(TextUtils.ellipsize(d, date, leftW, TextUtils.TruncateAt.END).toString(), side, h * 0.82f, date);
 
         for (int i = 0; i < 2; i++) {

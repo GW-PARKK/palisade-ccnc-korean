@@ -28,13 +28,38 @@ final class GeneralStock {
 
     // Obfuscated stock names, resolved from the CAR's build (/tmp/ugset/d_GeneralSettings, GeneralSettings.zm()).
     static final String AG = PKG + ".util.ag", UTILS = PKG + ".util.Utils", UNITS = PKG + ".util.i";
-    static final String GPS_CHECK = "yd";      // ClockSettingPref.m(): GPS time supported
-    static final String DST_CHECK = "ye";      // ClockSettingPref.er(): keep summer_time (not CN/KR/IN/...)
-    static final String LANG_CHECK = "wA";     // Language tab
-    static final String SYSINFO_CHECK = "wC";  // System Info tab
-    static final String MEDIA_CHECK = "wh";    // Media Options tab
-    static final String RESET_CHECK = "wf";    // Reset tab
-    static final String MEDIA_NOTI = PKG + ".dv";  // Settings.System media_notification (H = get, i = set)
+    // 한글판: 아래는 공식판이 기준으로 삼은 차의 이름이고, LX2PE 260902에서는 lx2()가 바꾼다.
+    static String GPS_CHECK = "yd";      // ClockSettingPref.m(): GPS time supported
+    static String DST_CHECK = "ye";      // ClockSettingPref.er(): keep summer_time (not CN/KR/IN/...)
+    static String LANG_CHECK = "wA";     // Language tab
+    static String SYSINFO_CHECK = "wC";  // System Info tab
+    static String MEDIA_CHECK = "wh";    // Media Options tab
+    static String RESET_CHECK = "wf";    // Reset tab
+    static String MEDIA_NOTI = PKG + ".dv";  // Settings.System media_notification (H = get, i = set)
+
+    static String UNIT_CHECK = "fU", NOTI_SET = "i";
+    /** LX2PE.KOR 260902의 순정 일반 설정인지. 이때만 아래 자동 재생·재생 유지와 단위 값을 LX2PE 방식으로 다룬다. */
+    static boolean lx2;
+
+    /**
+     * 같은 이름이 다른 뜻으로 남아 있어(wA는 공식판 차에서 언어 탭, LX2PE에서는 인도 전용 검사) 이름이 있는지만 봐서는 안 된다.
+     * LX2PE 260902에만 있는 조합을 확인한 뒤 순정 GeneralSettings.zn()과 ClockSettingPref가 실제로 부르는 이름으로 바꾼다.
+     */
+    private static void lx2(ClassLoader cl) {
+        try {
+            Class<?> ag = cl.loadClass(AG), ut = cl.loadClass(UTILS);
+            ag.getDeclaredMethod("yf");
+            try { ag.getDeclaredMethod("yd"); return; } catch (NoSuchMethodException expected) { }
+            for (String m : new String[] {"wB", "wD", "wg", "wi", "ub", "uv"})
+                if (ut.getDeclaredMethod(m).getReturnType() != boolean.class) return;
+            cl.loadClass(PKG + ".dx").getDeclaredMethod("j", Context.class, int.class);
+            cl.loadClass(PKG + ".ci").getDeclaredMethod("H", Context.class);
+            if (!cl.loadClass(UNITS).getDeclaredMethod("fy").getReturnType().equals(boolean.class)) return;
+            GPS_CHECK = "ye"; DST_CHECK = "yf"; LANG_CHECK = "wB"; SYSINFO_CHECK = "wD"; MEDIA_CHECK = "wi"; RESET_CHECK = "wg";
+            MEDIA_NOTI = PKG + ".dx"; NOTI_SET = "j"; UNIT_CHECK = "fy";
+            lx2 = true;
+        } catch (Throwable t) { Log.i(TAG, "not the LX2PE 260902 General settings: " + t); }
+    }
 
     private final Context sc;      // stock package context (null: stock app not readable)
     private final ClassLoader cl;
@@ -66,11 +91,12 @@ final class GeneralStock {
         } catch (Throwable t) {
             Log.w(TAG, "stock General settings not readable", t);
         }
+        if (sc != null) lx2(sc.getClassLoader());
         inst = new GeneralStock(sc);
         if (inst.cl != null) {
             StringBuilder b = new StringBuilder("General stock checks:");
             String[][] ck = { {AG, GPS_CHECK}, {AG, DST_CHECK}, {UTILS, LANG_CHECK}, {UTILS, SYSINFO_CHECK},
-                    {UTILS, MEDIA_CHECK}, {UTILS, RESET_CHECK}, {UNITS, "fU"}, {UNITS, "fz"}, {UNITS, "fy"} };
+                    {UTILS, MEDIA_CHECK}, {UTILS, RESET_CHECK}, {UNITS, UNIT_CHECK}, {UNITS, "fz"}, {UNITS, "fy"} };
             for (String[] k : ck) b.append(' ').append(k[1]).append('=').append(inst.boolOr(k[0], k[1], false));
             b.append(" model=").append(modelName()).append(" mediaNoti=").append(inst.intCall(MEDIA_NOTI, "H"));
             Log.i(TAG, b.toString());

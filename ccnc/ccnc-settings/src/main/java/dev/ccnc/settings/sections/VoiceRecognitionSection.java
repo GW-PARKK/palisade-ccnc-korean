@@ -91,10 +91,29 @@ public final class VoiceRecognitionSection extends Section {
             });
         }
 
+        // 카카오 프렌즈(VoiceServerVRSetting, 한국형): 라이언 0, 어피치 1, 무지 2, 제이지 3. 뒤의 둘은 확장 사양에만 있다.
+        if (bool(sc, U, "checkServerVROptions")) {
+            boolean more = bool(sc, U, "isSupportKakaoExpensionSpec");
+            final String[] names = new String[more ? 4 : 2];
+            final String[] ids = {"ryan", "apeach", "muzi", "jay_g"}, ko = {"라이언", "어피치", "무지", "제이지"};
+            for (int i = 0; i < names.length; i++) {
+                String s = str(sc, "voicesetting_info_title_" + ids[i]);
+                names[i] = s == null ? ko[i] : s;
+            }
+            String t = str(sc, "voice_tab_server_vr");
+            c.tab(t == null ? "카카오 프렌즈" : t, new Fn.Build() {
+                @Override public void build(Page p) {
+                    p.radios(names,
+                            new Fn.Int() { @Override public int get() { return read(sc, x, "VoiceServerVRSetting$Interface", "get"); } },
+                            new Fn.SetInt() { @Override public void set(int v) { write(sc, x, "VoiceServerVRSetting$Interface", "set", v); } });
+                }
+            });
+        }
+
         // Use Network (Utils.isSGP()) and Kakao Friends (Utils.checkServerVROptions(), Korea) are not built here:
         // only then is something left for the stock screen.
         // (Singapore / Korea / India builds only; none of them applies to this car. They are not ported.)
-        leftover = bool(sc, U, "isSGP") || bool(sc, U, "checkServerVROptions") || (india && !ky1);
+        leftover = bool(sc, U, "isSGP") || (india && !ky1);
         Log.i(TAG, "voice: india=" + india + " ky1=" + ky1 + " options=" + bool(sc, V + "VoiceOptionsSetting", "isShowingVoiceOptions") + " moodLamp=" + bool(sc, U, "checkMoodLampVROptions") + " rear=" + bool(sc, U, "checkRearVROptions") + " leftover=" + leftover);
     }
 

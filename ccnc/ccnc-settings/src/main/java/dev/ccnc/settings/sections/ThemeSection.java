@@ -29,6 +29,11 @@ import dev.ccnc.settings.api.Section;
 public final class ThemeSection extends Section {
     private static final String PKG = "com.android.themesettings";
     private static final String I = PKG + ".util.i";
+    /**
+     * 더 뉴 팰리세이드(LX2PE)의 순정 앱에서는 N이 테마 개수(int)이고, 메뉴 조건은 (P 또는 ab) && i.df()이다.
+     * 그래픽 테마(i.dm)도 이 빌드에서는 다른 함수라 탭이 생기지 않으며, 순정 화면에도 그 탭이 없다.
+     */
+    private static final String CU = PKG + ".util.ClusterUtils";
 
     @Override public String classId() { return "com.android.ThemeSettings"; }
     @Override public int treeNode() { return 1005; }
@@ -139,7 +144,8 @@ public final class ThemeSection extends Section {
                 }
             });
         }
-        if (s.isCtx(PKG + ".util.ClusterUtils", "N") && s.is(I, "dc")) {
+        final boolean lx2 = s.returns(PKG + ".util.ClusterUtils", "N", int.class);
+        if (lx2 ? (s.isCtx(CU, "P") || s.isCtx(CU, "ab")) && s.is(I, "df") : s.isCtx(CU, "N") && s.is(I, "dc")) {
             String t = c.word(4034, s.str("cluster_theme"));
             if (t != null) c.tab(t, new Fn.Build() {
                 @Override public void build(Page p) {
@@ -166,7 +172,9 @@ public final class ThemeSection extends Section {
         if (ss != null) c.tab(ss, new Fn.Build() {
             @Override public void build(Page p) {
                 sc.attach(p.host());
-                if (!sc.radios(p, K_SAVER, new int[] {21061, 21062, 21063, 21060},
+                // LX2PE: 디지털 액자는 순정 조건 i.dd()가 참일 때만 있다.
+                boolean three = lx2 && !s.is(I, "dd");
+                if (!sc.radios(p, K_SAVER, three ? new int[] {21061, 21062, 21063} : new int[] {21061, 21062, 21063, 21060},
                         new String[] {or(s.str("screen_saver_setting_none"), "None"), or(s.str("screen_saver_setting_digital"), "Digital Clock"),
                                 or(s.str("screen_saver_setting_analog"), "Analog Clock"), or(s.str("screen_saver_setting_image"), "Digital Picture Frame")}))
                     p.note("Not available on this unit.");

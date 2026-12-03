@@ -55,19 +55,66 @@ public final class ButtonSection extends Section {
         boolean swrcKey = s.is(U, "hasFeatureSWRC_CustomKey");
         if (s.is(U, "usedCustomButton")) {
             String t;
-            if (swrcKey) t = s.is(U, "usedMyData") ? c.word(5001, null) : c.word(5093, null);
+            if (swrcKey) t = tabTitle(s, "custom_button_tab", s.is(U, "usedMyData") ? "nevi_settings_title" : "audio",
+                    c.word(s.is(U, "usedMyData") ? 5001 : 5093, null));
             else t = s.str("custom_button_setting");
             customTab(c, s, t, "persist.sys.key.custom", false);
         }
-        if (swrcKey) customTab(c, s, c.word(5031, null), "persist.sys.key.swrccustom", true);
+        if (swrcKey) customTab(c, s, tabTitle(s, "custom_button_swrc_tab", "steeringWheel", c.word(5031, null)), "persist.sys.key.swrccustom", true);
         if (s.is(U, "usedModeButton")) modeButton(c, s);
         if (s.is(U, "usedSwrcUpDnBtn")) swrcUpDn(c, s);
         if (s.is(U, "checkedRRCMenu")) rearLock(c, x, s);
         if (s.is(U, "usedOneKnobSwap")) volKnob(c, s);
         else if (s.is(U, "usedKeySwap")) keySwap(c, s);
-        // Climate Touchscreen: Haptic Intensity (stock check Utils.isSupportClimateHaptic(ctx)) is not checked here: that
-        // check registers a DATC vehicle listener whose stock callbacks would then run in our process. Not ported.
+        haptic(c, x, s);
     }
+
+    /** 순정 버튼 설정이 만드는 탭 제목: "사용자 버튼 ★ (핸들)". 글자를 못 읽으면 순정 검색 단어를 쓴다. */
+    private static String tabTitle(ButtonSectionStock s, String format, String where, String fallback) {
+        String f = s.str(format), w = s.str(where);
+        return f == null || w == null || !f.contains("%") ? fallback
+                : f.replaceAll("%(1\\$)?s", java.util.regex.Matcher.quoteReplacement(w)).replace('\n', ' ');
+    }
+
+    /**
+     * 공조 터치스크린 햅틱 (순정 ClimateHapticActivity). 순정 검사 함수는 이 앱 안에 순정 수신기를 등록하므로 부르지 않고,
+     * 그 함수가 쓰는 공조 서비스를 직접 읽고 쓴다: 4 강하게, 3 중간, 2 약하게, 1 끄기.
+     */
+    private static void haptic(Category c, Context x, ButtonSectionStock s) {
+        if (dev.ccnc.settings.api.Demo.on()) return;
+        final Object datc = datc(x);
+        if (!dev.ccnc.settings.api.Car.getBool(datc, "supportTouchScreenHaptic", false)) return;
+        String t = s.str("climate_haptic_title");
+        if (t == null) t = "공조 터치스크린 햅틱";
+        final String[] labels = {or(s.str("haptic_warning_strong"), "강하게"), or(s.str("haptic_warning_medium"), "중간"),
+                or(s.str("haptic_warning_light"), "약하게"), or(s.str("haptic_warning_off"), "끄기")};
+        c.tab(t, new Fn.Build() {
+            @Override public void build(final Page p) {
+                p.radios(labels, new Fn.Int() {
+                    @Override public int get() {
+                        int v = dev.ccnc.settings.api.Car.getInt(datc, "getHptIntnstySta", 0);
+                        return v >= 1 && v <= 4 ? 4 - v : -1;
+                    }
+                }, new Fn.SetInt() {
+                    @Override public void set(int v) {
+                        if (v < 0 || v > 3) return;
+                        dev.ccnc.settings.api.Car.call(datc, "setFrontClimateControl", new Class<?>[] {int.class, int.class}, 52, 4 - v);
+                        new android.os.Handler().postDelayed(new Runnable() { @Override public void run() { p.host().refresh(); } }, 700);
+                    }
+                });
+            }
+        });
+    }
+
+    private static Object datc(Context x) {
+        try {
+            Class<?> k = Class.forName("com.hkmc.VehicleInfoManager");
+            Object m = k.getMethod("getInstance", Context.class).invoke(null, x.getApplicationContext());
+            return k.getMethod("getService", String.class).invoke(m, k.getField("DATC_SERVICE").get(null));
+        } catch (Throwable t) { Log.w("ccnc.Button", "datc: " + t); return null; }
+    }
+
+    private static String or(String a, String b) { return a != null && a.length() > 0 ? a : b; }
 
     private static void noteTab(Category c, String title, final String note) {
         if (title == null) return;
@@ -218,6 +265,49 @@ public final class ButtonSection extends Section {
             "custom_button_swrc_voice_memo_start_stop", "custom_button_swrc_privacy_mode"));
 
     /**
+     * ☆와 ★가 같은 목록을 쓰는 펌웨어(순정 Utils.isUnifiedMenu())의 항목: 동작, 글자 이름, 순정 조건 함수.
+     * 순서와 조건은 순정 initUnifiedMenuList()·initList()와 같고, 조건은 순정 함수를 그대로 부른다. "+"는 Context를 받는 함수,
+     * "!"는 아니어야 하는 조건이다. 다른 지역 차에만 있는 항목(UVO, QIBLA, HD 라디오, N 모드, 제네시스)은 넣지 않았다.
+     */
+    private static final String[][] UNIFIED = {
+        {"com.mobis.intent.action.CANCEL_ROUTE_SHORTCUT", "custom_button_swrc_nav_cancel_route", "isSupportNavigationAll"},
+        {"com.mobis.intent.action.LOCATIONS_SHARING_SHORTCUT", "custom_button_setting_location_sharing", "isSupportLocationSharing"},
+        {"com.mobis.intent.action.WEATHER_SHORTCUT", "custom_button_setting_weather", "isSupportWeather", "!isCommercialCS"},
+        {"com.hkmc.intent.action.BLUELINK_SHORTCUT", "custom_button_setting_bluelink", "isSupportBlueLink"},
+        {"com.mobis.intent.action.BTAUDIOKEY_SHORTCUT", "custom_button_setting_bluetoothaudio", "isSupportBluetoothAudio"},
+        {"com.mobis.intent.action.MOOD_LAMP_SHORTCUT", "custom_button_setting_sml", "isSupportSML"},
+        {"com.mobis.intent.action.SPORTS_SHORTCUT", "custom_button_setting_sports", "isSupportSports", "!isCommercialCS"},
+        {"com.mobis.intent.action.DRIVER_ASSISTANCE_SHORTCUT", "custom_button_setting_driver_assistance", "isSupportDriverAssistance"},
+        {"com.mobis.intent.action.VOICE_MEMO_SHORTCUT", "custom_button_swrc_voice_memo_start_stop", "+isSupportVoiceMemo"},
+        {"com.mobis.intent.action.UTILITY_MODE_SHORTCUT", "custom_button_setting_utility_mode", "+isSupportUtilityMode"},
+        {"com.mobis.intent.action.REROUTE_SHORTCUT", "custom_button_swrc_nav_reroute", "isSupportNavigationAll"},
+        {"com.hkmc.intent.action.PHONE_SHORTCUT", "custom_button_setting_phone", "isSupportPhoneMenuInCustomButton"},
+        {"com.mobis.intent.action.CALENDAR_SHORTCUT", "custom_button_setting_calendar", "isSupportCalendar"},
+        {"com.hkmc.intent.action.BTCALLEND_SHORTCUT", "custom_button_swrc_endcall", "isSupportEndCall"},
+        {"com.mobis.intent.action.CONNECTIVITY_SHORTCUT", "phone_projection", "isUsingCustomButtonPhoneProjection"},
+        {"com.mobis.intent.action.PRIVACY_MODE_SHORTCUT", "custom_button_swrc_privacy_mode", "isSupportPrivacyMode"},
+        {"com.mobis.intent.action.CHANGE_HANDSFREE_DEVICE_SHORTCUT", "custom_button_swrc_change_device", "isSupportHandsfree"},
+        {"gohome", "custom_button_setting_home", "isSupportHomeMenuInCustomButton"},
+        {"com.hkmc.intent.action.DISP_SHORTCUT", "custom_button_setting_displayoff"},
+        {"com.hkmc.intent.action.REARTALK_SHORTCUT", "custom_button_setting_talk", "isSupportDriverTalk"},
+        {"com.mobis.intent.action.DRIVERWATCH_SHORTCUT", "custom_button_setting_passenger_view", "isSupportPassengerView"},
+        {"com.hkmc.intent.action.REARQUIET_SHORTCUT", "custom_button_setting_quiet", "isSupportRearSleepMode"},
+        {"com.hkmc.intent.action.DMB_SHORTCUT", "custom_button_setting_dmb", "isSupportDMB"},
+        {"com.hkmc.intent.action.MAP_SHORTCUT", "custom_button_swrc_map", "isSupportSwrcMap"},
+        {"com.hkmc.intent.action.POWER_SHORTCUT", "custom_button_swrc_radio_media_off", "isSupportSwrcRadioMediaOff"},
+        {"com.hkmc.intent.action.HOTSPOT_SHORTCUT", "custom_button_setting_wifi", "+isSupportHotspot"},
+        {"com.mobis.intent.action.CUSTOM_SHORTCUT", "custom_button_setting_none"},
+    };
+
+    private static boolean allowed(ButtonSectionStock s, String[] e, boolean swrc) {
+        for (int i = 2; i < e.length; i++) {
+            String f = e[i];
+            if (f.startsWith("+") ? !s.isCtx(U, f.substring(1)) : f.startsWith("!") ? s.is(U, f.substring(1)) : !s.is(U, f)) return false;
+        }
+        return !swrc || !"gohome".equals(e[0]) || s.is(U, "isSupportSwrcHome");
+    }
+
+    /**
      * Custom Button ☆ / ★: the current function (stock key property persist.sys.key.custom / .swrccustom) as a choice.
      * Picking one calls com.hkmc.mode.ModeManager.setCustomKey(action) (☆) or setKey(5, action) (★): the calls the stock
      * CustomButtonSetting / CustomButtonSettingSWRC make through Wrapper$ModeManager.
@@ -227,7 +317,16 @@ public final class ButtonSection extends Section {
         final Context x = c.context();
         final java.util.List<String> actions = new java.util.ArrayList<String>(), labels = new java.util.ArrayList<String>();
         boolean ev = dev.ccnc.settings.api.Car.pkg(x, "com.hkmc.daudio.app.ev3") != null;
-        for (String[] e : ACTIONS) {
+        boolean unified = !dev.ccnc.settings.api.Demo.on() && s.is(U, "isUnifiedMenu");
+        if (unified) for (String[] e : UNIFIED) {
+            if (!allowed(s, e, swrc)) continue;
+            String l = s.str(e[1]);
+            if (l == null) continue;
+            // ★의 '없음'은 ☆와 다른 동작 이름을 쓴다.
+            actions.add(swrc && e[1].equals("custom_button_setting_none") ? "com.mobis.intent.action.SWRC_CUSTOM_SHORTCUT" : e[0]);
+            labels.add(l);
+        }
+        else for (String[] e : ACTIONS) {
             if (SKIP.contains(e[1]) || !swrc && SWRC_ONLY.contains(e[1])) continue;
             if (e[1].equals("custom_button_setting_ev") && !ev) continue;
             if (e[1].equals("custom_button_setting_wifi") && !x.getPackageManager().hasSystemFeature("com.hkmc.software.wifihotspot")) continue;

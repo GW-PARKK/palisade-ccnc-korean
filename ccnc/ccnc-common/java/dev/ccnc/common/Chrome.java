@@ -31,6 +31,13 @@ import java.util.Locale;
  */
 public final class Chrome {
 
+    /** The date in the title bar: "Fri, Dec. 4"; Korean as the stock status bar writes it, "12월 4일 (금)". */
+    public static String date(java.util.Locale loc, java.util.Date now) {
+        if ("ko".equals(loc.getLanguage())) return new SimpleDateFormat("M월 d일 (EEE)", loc).format(now);
+        return new SimpleDateFormat("EEE, MMM", loc).format(now) + ". " + new SimpleDateFormat("d", loc).format(now);
+    }
+
+
     /** Bluetooth state for the status glyph; a missing permission must never take the app down. */
     static boolean btOn(BluetoothAdapter ad) {
         try { return ad != null && ad.isEnabled(); } catch (Throwable t) { return false; }
@@ -88,7 +95,7 @@ public final class Chrome {
                 if (home != null) { r.set(8 * dp, h / 2f - 18 * dp, 44 * dp, h / 2f + 18 * dp); c.drawBitmap(Art.ink(home), null, r, p); }
                 Date now = new Date();
                 Locale loc = Locale.getDefault();
-                c.drawText(new SimpleDateFormat("EEE, MMM", loc).format(now) + ". " + new SimpleDateFormat("d", loc).format(now), w / 2f, base, date);
+                c.drawText(date(loc, now), w / 2f, base, date);
                 boolean h24 = DateFormat.is24HourFormat(getContext());
                 String t = new SimpleDateFormat(h24 ? "H:mm" : "h:mm", loc).format(now);
                 String ap = h24 ? "" : new SimpleDateFormat("a", Locale.US).format(now).toUpperCase(Locale.US);
@@ -529,7 +536,7 @@ public final class Chrome {
             float w = getWidth(), base = getHeight() / 2f + 8 * dp;
             Date now = new Date();
             Locale loc = Locale.getDefault();
-            String ds = new SimpleDateFormat("EEE, MMM", loc).format(now) + ". " + new SimpleDateFormat("d", loc).format(now);
+            String ds = date(loc, now);
             // The date steps aside whenever the left side (title, breadcrumb, tags) reaches into its space, so a long
             // sub-menu title never runs into it.
             float half = date.measureText(ds) / 2f + 24 * dp, leftEnd = 0;

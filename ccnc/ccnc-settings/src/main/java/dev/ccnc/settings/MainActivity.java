@@ -161,7 +161,7 @@ public final class MainActivity extends Activity implements Host {
         } });
     }
 
-    @Override public void onResume() { super.onResume(); if (cat != null && list != null) refresh(); }
+    @Override public void onResume() { super.onResume(); front = new java.lang.ref.WeakReference<MainActivity>(this); if (cat != null && list != null) refresh(); }
 
     @Override public void onBackPressed() {
         if (!depthPages.isEmpty()) {
@@ -169,6 +169,7 @@ public final class MainActivity extends Activity implements Host {
             depthNames.remove(depthNames.size() - 1);
             updateCrumb();
             renderPage(true);
+            if (retabLater) late();
         } else if (cat != null) {
             showGate();
         } else super.onBackPressed();
@@ -322,6 +323,10 @@ public final class MainActivity extends Activity implements Host {
 
     private void openEntry(Entry e, boolean animate) {
         if (e.special != null) { openSpecial(e.special); return; }
+        show(e, menus(e), animate);
+    }
+
+    private Category menus(Entry e) {
         Category c = new Category(this, e.label);
         if (e.section != null) {
             try { e.section.build(c); } catch (Throwable t) { Log.w(TAG, "section " + e.label + " failed", t); c.tabs.clear(); }
@@ -333,6 +338,35 @@ public final class MainActivity extends Activity implements Host {
                 p.note("Not available on this unit.");
             } });
         }
+        return c;
+    }
+
+    // ---- 늦게 도착한 답 -----------------------------------------------------------------------------
+
+    private static java.lang.ref.WeakReference<MainActivity> front;
+    private static final android.os.Handler UI = new android.os.Handler(android.os.Looper.getMainLooper());
+    private static final Runnable RETAB = new Runnable() {
+        @Override public void run() { MainActivity m = front == null ? null : front.get(); if (m != null) m.retab(); }
+    };
+    private boolean retabLater;
+
+    /** 순정 앱이 어떤 항목을 처음으로 답했다: 메뉴를 만든 뒤에 온 답이면 빠진 메뉴가 있을 수 있어 목록을 다시 확인한다. */
+    public static void late() { UI.removeCallbacks(RETAB); UI.postDelayed(RETAB, 400); }
+
+    private void retab() {
+        if (isFinishing() || cur == null || cat == null || list == null || tab < 0) return;
+        if (!depthPages.isEmpty()) { retabLater = true; return; } // 하위 화면을 보는 중이면 돌아올 때
+        retabLater = false;
+        Category c = menus(cur);
+        boolean same = c.tabs.size() == cat.tabs.size();
+        for (int i = 0; same && i < c.tabs.size(); i++) same = c.tabs.get(i).title.equals(cat.tabs.get(i).title);
+        if (same) return;
+        String now = cat.tabs.get(tab).title;
+        show(cur, c, false);
+        for (int i = 0; i < c.tabs.size(); i++) if (c.tabs.get(i).page != null && c.tabs.get(i).title.equals(now)) { if (i != tab) selectTab(i); break; }
+    }
+
+    private void show(Entry e, Category c, boolean animate) {
         cur = e; cat = c; tab = -1;
         for (int i = 0; i < c.tabs.size(); i++) if (c.tabs.get(i).page != null) { tab = i; break; }
         depthNames.clear(); depthPages.clear();

@@ -82,7 +82,7 @@ public final class Themes {
 
     /** Accent colours the owner can pick over any theme; 0 keeps the theme's own. */
     public static final int[] ACCENTS = {0, 0xFF00AAD2, 0xFF4FB3E8, 0xFF4CD08A, 0xFFF2C94C, 0xFFFF9C6B, 0xFFE5484D, 0xFFF472B6, 0xFFA78BFA};
-    public static final String[] ACCENT_NAMES = {"Theme default", "Cyan", "Sky", "Green", "Yellow", "Orange", "Red", "Pink", "Violet"};
+    public static final String[] ACCENT_NAMES = {"테마 기본", "청록", "하늘", "초록", "노랑", "주황", "빨강", "분홍", "보라"};
 
     /** Built-in themes, then the installed theme packs. */
     public static List<T> all(Context c) {

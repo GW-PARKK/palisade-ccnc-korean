@@ -141,6 +141,11 @@ public final class QuickCar {
         Object a = manager(c, "com.hkmc.media.MicomAudioManager");
         if (a == null) { demoQuiet = on; return; }
         call(a, "setRearSleepMode", new Class<?>[]{int.class}, on ? 1 : 0);
+        // The stock rear seat app tells the other stock apps too (sound settings, status bar, button settings).
+        try {
+            c.sendBroadcast(new android.content.Intent("com.mobis.action.CHANGED_RSM_STATUS"));
+            c.sendBroadcast(new android.content.Intent("mobis.intent.action.QUIET_MODE").putExtra("mobis.intent.extra.QUIET_MODE_ON", on));
+        } catch (Throwable t) { Log.w(TAG, "quiet mode broadcast: " + t); }
     }
 
     // ---- Guidance volumes (smart control) ----

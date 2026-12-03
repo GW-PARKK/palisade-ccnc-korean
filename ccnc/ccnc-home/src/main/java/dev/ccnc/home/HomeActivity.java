@@ -744,6 +744,13 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
             sendBroadcast(new Intent(e.broadcast));
             return;
         }
+        if (e.stockMenu) {
+            String no = StockMenus.refusal(this, e.key());
+            try { if (no == null) StockMenus.open(this, e.key()); }
+            catch (Throwable t) { android.util.Log.w("ccncStockMenus", e.key() + ": " + t); no = e.label + " can't be opened"; }
+            if (no != null) Toast.makeText(this, no, Toast.LENGTH_SHORT).show();
+            return;
+        }
         if (Projection.ANDROID_AUTO_PKG.equals(e.component.getPackageName())) {
             if (!Projection.openAndroidAuto(this)) Toast.makeText(this, "Android Auto can't be opened right now", Toast.LENGTH_SHORT).show();
             return;

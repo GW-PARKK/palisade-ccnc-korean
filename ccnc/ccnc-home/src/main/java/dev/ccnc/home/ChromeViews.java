@@ -134,7 +134,7 @@ final class ChromeViews {
 
             Date now = new Date();
             Locale loc = Locale.getDefault();
-            String d = new SimpleDateFormat("EEE, MMM", loc).format(now) + ". " + new SimpleDateFormat("d", loc).format(now);
+            String d = dev.ccnc.common.Chrome.date(loc, now);
             float base = 44f * dp;
             c.drawText(d, w / 2, base, date);
 

@@ -88,6 +88,7 @@ public final class Scontrol {
             if (i.getIntExtra("type", -1) != type) return;
             final int key = i.getIntExtra("keyID", -1);
             if (key < 0 || !asked.containsKey(key)) return;
+            if (type == ONE_BY_ONE) next(key);
             if (SET_RES.equals(i.getAction())) {
                 // Re-read what the car really has now (a refused change then shows the old value again).
                 asked.put(key, 0L);
@@ -100,6 +101,7 @@ public final class Scontrol {
             if (i.hasExtra("maxValue")) maxs.put(key, i.getIntExtra("maxValue", 0));
             lastAnswer = System.currentTimeMillis();
             Integer old = vals.put(key, v);
+            if (old == null && v >= 0) dev.ccnc.settings.MainActivity.late();
             if (old == null || old != v) { ui.removeCallbacks(refresh); ui.postDelayed(refresh, 150); }
         } catch (Throwable ignored) { }
     }
@@ -118,11 +120,54 @@ public final class Scontrol {
         long now = System.currentTimeMillis();
         if (t != null && now - t < 5000) return;
         asked.put(key, now);
-        try {
-            Intent i = new Intent(GET_REQ).putExtra("type", type).putExtra("keyID", key);
-            if (pkg != null) i.setPackage(pkg);
-            app.sendBroadcast(i);
-        } catch (Throwable ignored) { }
+        if (type == ONE_BY_ONE) { enqueue(key, null); return; }
+        try { request(GET_REQ, key, null); } catch (Throwable ignored) { }
+    }
+
+    private void request(String action, int key, Integer status) {
+        Intent i = new Intent(action).putExtra("type", type).putExtra("keyID", key);
+        if (status != null) i.putExtra("statusValue", status.intValue());
+        if (pkg != null) i.setPackage(pkg);
+        app.sendBroadcast(i);
+    }
+
+    // ---- 하나씩 묻기 ----
+
+    /**
+     * 순정 SoundSettingService(LX2PE)는 요청을 100 ms 뒤에 처리하면서 쌓여 있던 같은 종류의 요청을 모두 지운다
+     * (removeMessages). 한꺼번에 물으면 첫 항목만 답이 와서 나머지 메뉴가 사라지므로, 답을 받은 뒤 다음을 묻는다.
+     */
+    private static final int ONE_BY_ONE = 10;
+    private static final long PATIENCE = 500;
+    private final java.util.LinkedHashMap<Integer, Integer> gets = new java.util.LinkedHashMap<Integer, Integer>();
+    private final java.util.LinkedHashMap<Integer, Integer> sets = new java.util.LinkedHashMap<Integer, Integer>();
+    private int waiting = -1;
+    private final Runnable giveUp = new Runnable() { @Override public void run() { next(-1); } };
+
+    private void enqueue(int key, Integer status) {
+        synchronized (gets) {
+            if (status == null) { if (!gets.containsKey(key)) gets.put(key, 0); }
+            else { sets.remove(key); sets.put(key, status); } // 연달아 누르면 마지막 값만 보낸다
+            if (waiting >= 0) return;
+        }
+        next(-1);
+    }
+
+    /** done의 답이 왔거나(-1: 기다리지 않음) 다음 요청을 보낸다. 바꾸기가 묻기보다 먼저다. */
+    private void next(int done) {
+        synchronized (gets) {
+            if (done >= 0 && done != waiting) return;
+            thread().removeCallbacks(giveUp);
+            waiting = -1;
+            java.util.LinkedHashMap<Integer, Integer> q = sets.isEmpty() ? gets : sets;
+            if (q.isEmpty()) return;
+            Map.Entry<Integer, Integer> e = q.entrySet().iterator().next();
+            int key = e.getKey(), status = e.getValue();
+            q.remove(key);
+            waiting = key;
+            try { request(q == sets ? SET_REQ : GET_REQ, key, q == sets ? Integer.valueOf(status) : null); } catch (Throwable ignored) { }
+            thread().postDelayed(giveUp, PATIENCE);
+        }
     }
 
     /** Ask for these keys now (answers arrive asynchronously). */
@@ -154,9 +199,7 @@ public final class Scontrol {
         if (Demo.on()) { Demo.scSet(type, key, status); vals.put(key, status); return; }
         try {
             asked.put(key, System.currentTimeMillis());
-            Intent i = new Intent(SET_REQ).putExtra("type", type).putExtra("keyID", key).putExtra("statusValue", status);
-            if (pkg != null) i.setPackage(pkg);
-            app.sendBroadcast(i);
+            if (type == ONE_BY_ONE) enqueue(key, status); else request(SET_REQ, key, status);
             vals.put(key, status);
             Log.i(TAG, "set type " + type + " key " + key + " = " + status);
             // Stock apps that don't send SET_RES: read back anyway.

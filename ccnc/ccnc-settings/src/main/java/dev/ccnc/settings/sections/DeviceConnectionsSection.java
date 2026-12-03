@@ -7,8 +7,10 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 
 import dev.ccnc.settings.api.Ask;
+import dev.ccnc.settings.api.Car;
 import dev.ccnc.settings.api.Category;
 import dev.ccnc.settings.api.Fn;
+import dev.ccnc.settings.api.Host;
 import dev.ccnc.settings.api.Page;
 import dev.ccnc.settings.api.Scontrol;
 import dev.ccnc.settings.api.Section;
@@ -39,6 +41,8 @@ public final class DeviceConnectionsSection extends Section {
     private static final String TAG = "ccncSetup";
     private static final String PKG = "com.daudio.app.phoneprojection";
     private static final int K_ANDROID_AUTO = 30007, K_CARPLAY = 30008;
+    /** 한글판: "분할 화면 사용"(순정 Android Auto / Apple CarPlay 탭). 값은 *_ss_osd, 바꾸기는 순정 앱의 같은 통로. */
+    private static final int K_AA_SPLIT = 30010, K_CP_SPLIT = 30011;
 
     @Override public void build(Category c) {
         final Context x = c.context();
@@ -55,11 +59,13 @@ public final class DeviceConnectionsSection extends Section {
                     if (aa) p.drill(p.word(7050, "Android Auto Options"), null, new Fn.Build() {
                         @Override public void build(Page q) {
                             enable(q, x, sc, q.word(7053, "Enable Android Auto"), "androidauto_information", K_ANDROID_AUTO);
+                            split(q, x, sc, "android_auto_text5_new", "androidauto_information", "androidauto_ss_osd", K_AA_SPLIT);
                         }
                     });
                     if (cp) p.drill(p.word(7051, "Apple CarPlay Options"), null, new Fn.Build() {
                         @Override public void build(Page q) {
                             enable(q, x, sc, "Enable Apple CarPlay", "carplay_information", K_CARPLAY);
+                            split(q, x, sc, "carplay_text6_new", "carplay_information", "carplay_ss_osd", K_CP_SPLIT);
                         }
                     });
                 }
@@ -80,7 +86,22 @@ public final class DeviceConnectionsSection extends Section {
                     }, 1200);
                 } };
                 if (want) go.run();
-                else Ask.confirm(q.host().activity(), title, "A connected phone will be disconnected.", "Turn Off", go);
+                else Ask.confirm(q.host().activity(), title, "The change is refused while a phone is connected.", "Turn Off", go);
+            }
+        });
+    }
+
+    /** 분할 화면을 쓰는 차(ro.device.splitscreen)에서, 그 연결을 쓰도록 켠 동안만 나온다(순정 az/y 화면과 같음). */
+    private static void split(Page q, Context x, final Scontrol sc, String res, String on, String key, final int id) {
+        String s = Car.prop("ro.device.splitscreen");
+        if (s == null || s.length() == 0 || s.equals("disable") || !enabled(x, on).get()) return;
+        final Host h = q.host();
+        q.toggle(Car.str(x, PKG, res, "Use Split Screen"), enabled(x, key), new Fn.SetBool() {
+            @Override public void set(boolean want) {
+                sc.set(id, want ? 1 : 0);
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override public void run() { try { h.refresh(); } catch (Throwable ignored) { } }
+                }, 800);
             }
         });
     }

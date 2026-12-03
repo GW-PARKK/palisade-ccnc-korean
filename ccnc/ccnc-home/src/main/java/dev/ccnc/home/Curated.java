@@ -68,7 +68,19 @@ final class Curated {
             {"com.hkmc.av.app.naturesound/.ui.NatureSoundActivity", "Sounds of Nature", Icons.Kind.MEDIA, "media_soundofnature"},
             {"com.hkmc.av.app.hddata/.HDDataMainActivity", "HD Radio Data", Icons.Kind.RADIO, "radio"},
             {"com.SoundHound/.page.SoundHoundActivity", "SoundHound", Icons.Kind.MEDIA, "voicerecognition"},
-            {"com.android.rear_care/.RearCareModeMainActivity", "Rear Seat", Icons.Kind.PROFILE, "vehicle"},
+            {StockMenus.REAR_MAIN, "Rear Seat", Icons.Kind.PROFILE, "vehicle"},
+            {"com.hkmc.av.app.radioge/.RadioMainActivity", "Radio (stock)", Icons.Kind.RADIO, "media_radio"},
+            {"com.daudio.av.app.dmb/.ui.DMBActivity", "DMB", Icons.Kind.MEDIA, "media"},
+            {StockMenus.SEARCH, "Search/Route", Icons.Kind.NAVIGATION, "navi_search"},
+            {StockMenus.VALET, "Valet Mode", Icons.Kind.APP, "vehicle"},
+            {StockMenus.PAY, "In-Car Payment", Icons.Kind.APP, "bluelink"},
+            {StockMenus.TALK, "Rear Talk", Icons.Kind.APP, "voicerecognition"},
+            {StockMenus.QUIET, "Rear Quiet Mode", Icons.Kind.APP, "sound"},
+            {StockMenus.REAR_CLIMATE, "Rear Climate", Icons.Kind.CLIMATE, "climate"},
+            {StockMenus.NOTICE, "Notifications", Icons.Kind.APP, "notifications"},
+            {StockMenus.CAM, "Built-in Cam", Icons.Kind.APP, "set_builtincam"},
+            {StockMenus.HOME_IOT, "Car-to-Home", Icons.Kind.APP, "deviceconnections"},
+            {StockMenus.MANUAL, "Owner's Manual", Icons.Kind.APP, "manual"},
             {"com.android.vehiclesettings/.VehicleSetting", "Vehicle Settings", Icons.Kind.SETTINGS, "set_vehicle"},
             {NEMESIS_KEY, "NEMESIS", Icons.Kind.SETTINGS, "customization_frs"},
             // hidden by default (see DEFAULT_HIDDEN), named for the "Show hidden apps" list
@@ -119,7 +131,7 @@ final class Curated {
             // Stock settings apps replaced by the ccnc-settings hub.
             "com.android.settings/.Settings",
             "com.android.vehiclesettings/.VehicleSetting",
-            "com.android.rear_care/.RearCareModeMainActivity",
+            StockMenus.REAR_MAIN,
             // Stock media app replaced by the ccNC panel (transport works). The other stock apps
             // ccNC replaces are hidden through REPLACED while their ccNC app is installed.
             "com.hkmc.av.app.mediagate/.MediaGateActivity",

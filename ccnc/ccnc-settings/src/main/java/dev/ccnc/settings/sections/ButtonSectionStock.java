@@ -82,6 +82,13 @@ final class ButtonSectionStock {
         } catch (Throwable t) { Log.w(TAG, "user type", t); return ""; }
     }
 
+    /** 정적 함수 cls.method(Context)의 반환 형식이 type인지(빌드마다 같은 이름이 다른 함수를 가리킨다). */
+    boolean returns(String cls, String method, Class<?> type) {
+        if (dev.ccnc.settings.api.Demo.on()) return false;
+        try { return cl.loadClass(cls).getMethod(method, Context.class).getReturnType() == type; }
+        catch (Throwable t) { return false; }
+    }
+
     /** Static boolean check of the stock app taking a Context (the stock package context). */
     boolean isCtx(String cls, String method) {
         if (dev.ccnc.settings.api.Demo.on()) return dev.ccnc.settings.api.Demo.check(method);

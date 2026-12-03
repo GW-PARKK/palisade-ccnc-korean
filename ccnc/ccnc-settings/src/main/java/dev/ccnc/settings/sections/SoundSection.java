@@ -38,8 +38,7 @@ import dev.ccnc.settings.api.Sys;
  *   Active Sound Design, Radio Noise, Driver Assistance (Warning Volume, Driving / Parking Safety Priority)
  *   Reset           Tone and Position back to centre (the stock "Reset" also clears the amplifier options; here
  *                   only the two things this page can show are reset, after a confirmation)
- * Not ported: Connected Devices (per-projection volumes; the stock ConnDeviceVolumes screen has no smart-control
- * keys) - shown as a note. Nothing here opens a stock screen.
+ *   Connected Devices   per-projection volumes, see devices(). Nothing here opens a stock screen.
  */
 public final class SoundSection extends Section {
     @Override public String classId() { return "com.android.SoundSetting"; }
@@ -47,7 +46,7 @@ public final class SoundSection extends Section {
     @Override public String icon() { return "set_ic_menu_sound"; }
 
     private static final int FADE = 5, BALANCE = 6, BASS = 8, MIDDLE = 9, TREBLE = 10;
-    private static final int NAVI_FIRST = 1, SAME_MIX_AV_NAVI = 3, BOSE_DSC = 0x2f;
+    private static final int NAVI_FIRST = 1, SAME_MIX_AV_NAVI = 3, BOSE_DSC = 0x2f, VSC = 37, SDVC_STEPS = 43;
 
     private static final String PKG = "com.android.soundsettings";
 
@@ -75,9 +74,10 @@ public final class SoundSection extends Section {
     @Override public void build(Category c) {
         final Context x = c.context();
         final Scontrol sc = Scontrol.of(x, PKG, 10);
-        sc.prefetch(PREMIUM); sc.prefetch(VOLUMES); sc.prefetch(ACTIVE); sc.prefetch(DA);
-        sc.prefetch(K_VOICE_TYPE, K_CVP, K_WEATHER, K_WELCOME, K_RNC);
-        if (!sc.anyAnswer()) sc.await(1500);
+        // 하나씩 묻게 되므로(Scontrol) 흔한 항목부터 묻고, 늦게 온 답은 MainActivity.late()가 메뉴에 더한다.
+        sc.prefetch(V_NAVI, K_DA_PARK_PRIO, K_VOICE_TYPE, K_DA_WARN, K_DA_DRIVE_PRIO, K_WEATHER, K_WELCOME, K_RNC);
+        sc.prefetch(VOLUMES); sc.prefetch(PREMIUM); sc.prefetch(DA); sc.prefetch(ACTIVE); sc.prefetch(K_CVP);
+        if (!sc.anyAnswer()) sc.await(700);
         final Audio a = Audio.get(x);
         if (a == null) { smartTabs(c, x, sc, null, false, false); return; } // no MicomAudioManager (emulator)
 
@@ -100,10 +100,18 @@ public final class SoundSection extends Section {
         // Start-up Volume Limit on KR20y6th builds (stepofspec >= 25): get/setAutoAdjustingVolumeSetting(boolean).
         final boolean dsc = a.integer("getSoundAvailability", BOSE_DSC) == 1;
         final boolean startup = step(25);
-        if (dsc || startup || any(sc, PREMIUM)) {
+        // 차속 연동 음량 조절(순정 SoundAdvancedManager VSC): 4단계형(43)과 메리디안(58, 59)이 아닌 차는 켜기/끄기이고,
+        // 순정 서비스의 방송으로는 읽고 쓸 수 없어 순정 화면과 같은 함수를 부른다(값은 getSoundSetting(37) > 0).
+        final boolean vsc = !dsc && a.integer("getSoundAvailability", SDVC_STEPS) == 0 && a.setting(VSC) >= 0
+                && a.integer("getSoundAvailability", 58) != 1 && a.integer("getSoundAvailability", 59) != 1;
+        if (dsc || startup || vsc || any(sc, PREMIUM)) {
             c.tab(c.word(1023, "Premium Sound"), new Fn.Build() {
                 @Override public void build(Page p) {
                     premium(p, x, sc);
+                    if (vsc) p.toggle(st(x, "sys_vol_speed_dependent_volume_control", "차속 연동 음량 조절"),
+                            st(x, "sys_vol_speed_dependent_volume_control_desc", null),
+                            new Fn.Bool() { @Override public boolean get() { return a.setting(VSC) > 0; } },
+                            new Fn.SetBool() { @Override public void set(boolean on) { a.call(on ? "setAslOn" : "setAslOff", new Class[0]); } });
                     if (dsc) p.toggle(p.word(1026, "Dynamic Speed Compensation"), a.flag(BOSE_DSC), a.setFlag(BOSE_DSC));
                     if (startup) p.toggle(p.word(1025, "Start-up Volume Limit"),
                             new Fn.Bool() { @Override public boolean get() { return a.bool("getAutoAdjustingVolumeSetting"); } },
@@ -274,6 +282,7 @@ public final class SoundSection extends Section {
                 sc.check(p, K_DA_PARK_PRIO, st(x, "drv_guide_parking_safety_priority", "Parking Safety Priority"));
             }
         });
+        if (a != null) devices(c, x, a);
         if (a != null) c.tab(st(x, "common_reset", "Reset"), new Fn.Build() {
             @Override public void build(Page p) {
                 p.button("Reset Tone", new Fn.Act() { @Override public void run(final Host h) {
@@ -284,6 +293,41 @@ public final class SoundSection extends Section {
                     Ask.confirm(h.activity(), "Reset Position", "Fader and balance return to the centre.", "Reset", new Runnable() {
                         @Override public void run() { a.fadeBalance(10, 10); h.refresh(); } });
                 } });
+            }
+        });
+    }
+
+    /**
+     * 연결 기기(순정 ConnDeviceVolumes -> VolumeSubActivity): 폰 프로젝션의 음량.
+     * {음량 묶음, 소리 종류}이고 범위는 getVolumeGroupInfoMember(묶음, 6 최소 / 7 최대), 쓰기는 setVolume(종류, 값, 0)이다.
+     */
+    private static final int[][] AUTO = {{3, 22}, {40, 17}}, PLAY = {{4, 14}, {17, 11}, {16, 16}, {15, 13}, {18, 12}};
+
+    private static void devices(Category c, final Context x, final Audio a) {
+        final boolean auto = hasFeature("com.hkmc.software.connectivity.androidauto") && a.range(AUTO[0]) != null;
+        final boolean play = hasFeature("com.hkmc.software.connectivity.carplay") && a.range(PLAY[0]) != null;
+        if (!auto && !play) return;
+        final String media = st(x, "sound_setting_volume_ratio_item_media", "미디어");
+        c.tab(st(x, "soundsetting_conn_device_volumes", "연결 기기"), new Fn.Build() {
+            @Override public void build(Page p) {
+                if (auto) volumes(p, a, "Android Auto", AUTO, new String[] {media, st(x, "sound_setting_volume_ratio_general_system_prompt", "음성 안내")});
+                if (play) volumes(p, a, "Apple CarPlay", PLAY, new String[] {media, st(x, "settings_phone", "전화"),
+                        st(x, "sound_setting_volume_ratio_item_ringtone", "벨소리"), st(x, "sound_setting_volume_ratio_item_navigation_guidance", "내비게이션 안내 음성"),
+                        st(x, "sound_setting_volume_ratio_general_system_prompt", "음성 안내")});
+            }
+        });
+    }
+
+    private static void volumes(Page p, final Audio a, String title, final int[][] kinds, final String[] names) {
+        p.drill(title, null, new Fn.Build() {
+            @Override public void build(Page q) {
+                for (int i = 0; i < kinds.length; i++) {
+                    final int type = kinds[i][1];
+                    int[] r = a.range(kinds[i]);
+                    if (r != null) q.slider(names[i], r[0], r[1],
+                            new Fn.Int() { @Override public int get() { return a.integer("getVolume", type); } },
+                            new Fn.SetInt() { @Override public void set(int v) { a.call("setVolume", new Class[] {int.class, int.class, int.class}, type, v, 0); } });
+                }
             }
         });
     }
@@ -382,6 +426,14 @@ public final class SoundSection extends Section {
         int integer(String getter, int arg) {
             Object v = call(getter, new Class[]{int.class}, arg);
             return v instanceof Integer ? (Integer) v : -1;
+        }
+
+        /** 음량 묶음의 {최소, 최대}. 읽지 못하면 null. */
+        int[] range(int[] kind) {
+            Class<?>[] t = {int.class, int.class};
+            Object lo = call("getVolumeGroupInfoMember", t, kind[0], 6), hi = call("getVolumeGroupInfoMember", t, kind[0], 7);
+            if (!(lo instanceof Integer) || !(hi instanceof Integer) || (Integer) lo < 0 || (Integer) hi <= (Integer) lo || (Integer) hi > 100) return null;
+            return new int[] {(Integer) lo, (Integer) hi};
         }
 
         Fn.Bool flag(final int type) {

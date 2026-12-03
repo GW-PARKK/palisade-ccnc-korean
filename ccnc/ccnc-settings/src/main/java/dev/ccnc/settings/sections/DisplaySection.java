@@ -99,6 +99,17 @@ public final class DisplaySection extends Section {
         final Object video = sVideo;
         if (video != null && callBool(video, "isNewLightSensorOn", false)) {
             illumination(c, x, video);
+            // 순정 DisplayRheostat 탭: 클러스터가 단계를 알려 줄 때만 있다.
+            if (DisplayCluster.ok(x)) c.tab(DisplayCluster.title(x), new Fn.Build() {
+                @Override public void build(Page p) { DisplayCluster.build(p, x); }
+            });
+        } else if (DisplayCluster.ok(x)) {
+            // 순정 DisplayIlluminationNew.fY(): 화면 밝기가 클러스터 조명 밝기와 함께 움직인다.
+            c.tab(c.word(2001, "Brightness"), new Fn.Build() {
+                @Override public void build(Page p) { DisplayCluster.build(p, x); }
+            });
+        } else if (video != null && dev.ccnc.settings.api.Car.hasMethod(video, "getDimmingDayBrightness")) {
+            older(c, x, video);
         } else {
             // No stock new-light-sensor illumination here: plain Android brightness (Settings.System).
             Log.i(TAG, "VideoSetupManager " + (video == null ? "missing" : "old light sensor") + ": generic brightness");
@@ -181,6 +192,53 @@ public final class DisplaySection extends Section {
                         } });
             }
         });
+    }
+
+    /**
+     * 조도 센서가 새 방식이 아닌 차의 순정 DisplayIlluminationNew: 주간/야간 자동(getDim() 0)은 DisplayAutoBrightness의
+     * 주간·야간 단계 0~10, 수동(getDim() 3)은 밝기 막대 하나.
+     */
+    private void older(Category c, final Context x, final Object video) {
+        c.tab(c.word(2001, "Brightness"), new Fn.Build() {
+            @Override public void build(final Page p) {
+                final boolean auto = callInt(video, "getDim", 0) == 0;
+                p.radios(new String[] {str("illumination_auto_mode", "주간/야간 밝기 자동 설정"), str("illumination_manual_mode", "수동 밝기 설정")},
+                        new String[] {str("displaysetting_sensitivity_list_summery_1_auto_off", null), str("illumination_manual_desc", null)},
+                        new Fn.Int() { @Override public int get() { return callInt(video, "getDim", 0) == 0 ? 0 : 1; } },
+                        new Fn.SetInt() { @Override public void set(int v) {
+                            int dim = v == 0 ? 0 : 3;
+                            callSet(video, "setDim", dim);
+                            Sys.putInt(x, userKey(x, "dim_information"), dim);
+                            p.host().refresh();
+                        } });
+                if (auto) {
+                    step(p, x, video, str("displaysetting_auto_bright_day", "주간 밝기"), "DimmingDayBrightness", "daylight_bright");
+                    step(p, x, video, str("displaysetting_auto_bright_night", "야간 밝기"), "DimmingNightBrightness", "night_bright");
+                    return;
+                }
+                final int min = Math.max(1, callInt(video, "getMinManualBrightLevel", 10) / 10);
+                p.slider(p.word(2007, "Brightness"), min, 100,
+                        new Fn.Int() { @Override public int get() {
+                            int v = callInt(video, "getLastManualBrightLevel", -1) / 10;
+                            return v < min ? min : v > 100 ? 100 : v;
+                        } },
+                        new Fn.SetInt() { @Override public void set(int v) {
+                            callSet(video, "setManualBrightness", v * 10);
+                            Sys.putInt(x, userKey(x, "manual_bright"), v);
+                        } });
+            }
+        });
+    }
+
+    private static void step(Page p, final Context x, final Object video, String title, final String name, final String key) {
+        int v = callInt(video, "get" + name, -1);
+        if (v < 0 || v > 10) { p.info(title, null); return; }
+        p.slider(title, 0, 10,
+                new Fn.Int() { @Override public int get() { return callInt(video, "get" + name, 5); } },
+                new Fn.SetInt() { @Override public void set(int n) {
+                    callSet(video, "set" + name, n);
+                    Sys.putInt(x, userKey(x, key), n);
+                } });
     }
 
     private static int brightness(Context x, Object video, int min) {

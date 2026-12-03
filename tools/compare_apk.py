@@ -4,6 +4,15 @@ import hashlib, os, re, shutil, subprocess, sys, zipfile
 name, off, new, work, root = sys.argv[1:6]
 jar = os.environ["APKTOOL"]
 
+# 한글판에서 일부러 고친 클래스. 이것만 비교에서 빼고 나머지는 공식판과 같아야 합니다.
+CHANGED = re.compile(r"""Ldev/ccnc/(
+    settings/(MainActivity|api/(Ask|Page|Scontrol|Words)
+        |sections/(Vehicle(Fix|Level|Section|SectionUsm)|Button(Section|SectionStock)|General(Section|Stock)|Display(Section|Cluster)
+            |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section))
+    |home/(AppRepo|ChromeViews|Curated|HomeActivity|StockMenus|WelcomePage)
+    |common/(Chrome|QuickCar|Themes)
+    )(\$\w+)*;""", re.X)
+
 def files(p, pre):
     z = zipfile.ZipFile(p)
     return {n: hashlib.sha256(z.read(n)).hexdigest() for n in z.namelist() if n.startswith(pre) and not n.endswith("/")}
@@ -20,6 +29,7 @@ def scan(d):
             if not f.endswith(".smali"): continue
             t = open(os.path.join(b, f), encoding="utf-8").read()
             c = re.search(r"^\.class .*?(L\S+;)$", t, re.M).group(1)
+            if CHANGED.fullmatch(c): changed.add(c); continue
             strs |= set(re.findall(r'const-string(?:/jumbo)? \S+, (".*")$', t, re.M))
             if "Synthetic" in c or re.search(r"/R(\$\w+)?;$", c): continue   # 컴파일러 버전에 따라 달라지는 것
             cls.add(c)
@@ -28,6 +38,7 @@ def scan(d):
     return cls, meth, strs, body
 
 bad = 0
+changed = set()
 def row(label, a, b):
     global bad
     lost, extra = sorted(a - b), sorted(b - a)
@@ -47,6 +58,7 @@ row("매니페스트 줄", *man)
 A, B = scan(o), scan(n)
 row("클래스", A[0], B[0]); row("메서드", A[1], B[1]); row("문자열", A[2], B[2])
 same = sum(1 for c in A[3] if B[3].get(c) == A[3][c])
+if changed: print(f"  일부러 고쳐서 비교에서 뺀 클래스: {len(changed)}개")
 print(f"  코드까지 같은 클래스(참고): {same}/{len(A[3])}")
 # 같은 문자열이 코드에 나오는 횟수가 다르면 어느 메서드인지 보여 줍니다.
 def places(d):

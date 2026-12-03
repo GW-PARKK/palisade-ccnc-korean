@@ -13,6 +13,9 @@ public final class Words {
     private static Map<Integer, String> map;
 
     public static synchronized String get(Context c, int id, String fallback) {
+        // 한글판: 순정 앱 문구나 번역된 글자가 이미 한글이면 영어 메뉴 표(tree.tsv) 대신 그대로 쓴다.
+        if (fallback != null)
+            for (int i = 0; i < fallback.length(); i++) if (fallback.charAt(i) >= 0xAC00 && fallback.charAt(i) <= 0xD7A3) return fallback;
         if (map == null) {
             map = new HashMap<Integer, String>();
             try {

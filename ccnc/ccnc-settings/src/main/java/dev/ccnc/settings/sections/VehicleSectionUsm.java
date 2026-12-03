@@ -70,7 +70,7 @@ final class VehicleSectionUsm {
     private final Uri uri;
     private final int rootMajor;
 
-    private final Context app;
+    final Context app;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<Integer, Integer> vals = new java.util.concurrent.ConcurrentHashMap<Integer, Integer>();
     private volatile long lastAnswer;
@@ -88,6 +88,9 @@ final class VehicleSectionUsm {
         this.pkg = pkg;
         this.uri = uri;
         this.rootMajor = rootMajor;
+        level = rootMajor < 0 ? null : new VehicleLevel(app, new Runnable() {
+            @Override public void run() { ui.removeCallbacks(refresh); ui.post(refresh); }
+        });
         try {
             IntentFilter f = new IntentFilter(GET_RES);
             f.addAction(SET_RES);
@@ -105,17 +108,38 @@ final class VehicleSectionUsm {
             int t = i.getIntExtra("type", -1);
             Integer mine = types.get(key);
             if (t >= 0 && mine != null && mine != t) return;
-            if (SET_RES.equals(i.getAction())) { asked.remove(key); ask(key); return; }
-            if (!i.hasExtra("statusValue")) return;
+            if (SET_RES.equals(i.getAction())) {
+                if (pending.remove(key) != null) failed(i.getIntExtra("result", 0));
+                asked.remove(key); ask(key); return;
+            }
+            if (!i.hasExtra("statusValue") || leveled(key)) return;
             int v = i.getIntExtra("statusValue", -1);
             Log.w(TAG, "res " + key + "=" + v);
             lastAnswer = System.currentTimeMillis();
             Integer old = vals.put(key, v);
+            if (old == null && v >= 0) dev.ccnc.settings.MainActivity.late();
             if (old == null || old != v) { ui.removeCallbacks(refresh); ui.postDelayed(refresh, 150); }
         } catch (Throwable ignored) { }
     }
 
     void attach(Host h) { host = h; }
+
+    /** 순정 방송이 답하지 않는 단계 항목. 순정 차량 설정(EV 제외)에만 있다. */
+    final VehicleLevel level;
+    private boolean leveled(int key) { return level != null && VehicleLevel.has(key); }
+
+    /** 바꾸기를 요청하고 결과를 기다리는 항목. */
+    private final Map<Integer, Boolean> pending = new java.util.concurrent.ConcurrentHashMap<Integer, Boolean>();
+
+    /** 순정 앱의 변경 결과: 0 성공, 3 값이 그대로, 5 주행 중 제한, 7 시동 꺼짐, 8 미지원. */
+    private void failed(int result) {
+        if (result == 0) return;
+        final String msg = result == 7 ? "시동을 켠 상태에서 변경할 수 있습니다"
+                : result == 5 ? "주행 중에는 변경할 수 없습니다" : "차량에서 설정이 변경되지 않았습니다";
+        ui.post(new Runnable() {
+            @Override public void run() { android.widget.Toast.makeText(app, msg, android.widget.Toast.LENGTH_SHORT).show(); }
+        });
+    }
 
     private static Handler bg() {
         android.os.HandlerThread t = new android.os.HandlerThread("ccncVeh");
@@ -131,16 +155,20 @@ final class VehicleSectionUsm {
             if (la > 0 && System.currentTimeMillis() - la > 300) break;
             try { Thread.sleep(50); } catch (InterruptedException e) { break; }
         }
+        settled = lastAnswer > 0;
         Log.w(TAG, "answers: " + vals.size() + " after " + (System.currentTimeMillis() - start) + " ms");
     }
 
-    boolean anyAnswer() { return !vals.isEmpty(); }
+    private volatile boolean settled;
+    /** 첫 응답을 다 기다렸는지. 요청을 보내는 사이 일부만 도착했을 때 메뉴를 만들면 나머지 메뉴가 빠진다. */
+    boolean anyAnswer() { return settled || dev.ccnc.settings.api.Demo.on() && !vals.isEmpty(); }
 
     /** Last value the stock app reported for keyID, -1 if none yet; asks for a fresh one. */
     int value(int key) { ask(key); Integer v = vals.get(key); return v == null ? -1 : v; }
 
     private void ask(int key) {
         if (dev.ccnc.settings.api.Demo.on()) return; // emulator demo: values are seeded with the demo tree
+        if (leveled(key)) { vals.put(key, level.value(key)); return; }
         Long t = asked.get(key);
         long now = System.currentTimeMillis();
         if (t != null && now - t < 10000) return;
@@ -152,13 +180,21 @@ final class VehicleSectionUsm {
     }
 
     /** Not tested on car. */
-    void set(int key, int status) {
+    void set(final int key, int status) {
         if (dev.ccnc.settings.api.Demo.on()) { vals.put(key, status); return; }
+        if (leveled(key)) { level.set(key, status); return; }
         try {
             Integer type = types.get(key);
             app.sendBroadcast(new Intent(SET_REQ).setPackage(pkg).putExtra("type", type == null ? 0 : type)
                     .putExtra("keyID", key).putExtra("statusValue", status));
             vals.put(key, status);
+            pending.put(key, true);
+            ui.removeCallbacks(refresh);
+            ui.postDelayed(refresh, 150);
+            // 순정 앱은 1~2초 뒤 결과를 알리고, 연달아 바꾸면 앞 항목의 결과를 생략한다: 실제 값을 다시 읽는다.
+            ui.postDelayed(new Runnable() {
+                @Override public void run() { asked.remove(key); ask(key); }
+            }, 3000);
         } catch (Throwable ignored) { }
     }
 
@@ -209,6 +245,7 @@ final class VehicleSectionUsm {
             }
         } catch (Throwable t) { Log.w(TAG, "item table: " + t);
         } finally { if (c != null) try { c.close(); } catch (Throwable ignored) { } }
+        if (rootMajor > 0) VehicleFix.rows(all, rootMajor);
         // menus: major 3313 rows that are real menus (key 1 = root, key 0 = Reset/title rows, 2xxxx = options)
         Map<Integer, Node> menuByKey = new HashMap<Integer, Node>();
         if (rootMajor > 0) {
@@ -246,6 +283,7 @@ final class VehicleSectionUsm {
         known.clear();
         known.addAll(types.keySet());
         sortKids(out);
+        if (rootMajor > 0) VehicleFix.tree(out);
         Log.w(TAG, "items " + byKey.size() + " menus " + out.size() + " (" + pkg + ")");
         menus = out;
         menusAt = System.currentTimeMillis();
@@ -338,38 +376,75 @@ final class VehicleSectionUsm {
         return a == null || b == null ? null : Boolean.FALSE;
     }
 
-    /** Utils.Pf(): drive-mode menu (vs ECO). */
-    Boolean driveMode() { return call("Utils", "OY", false); }
+    /**
+     * 순정 앱의 검사 함수 이름은 난독화되어 펌웨어마다 다르고, 같은 이름이 다른 뜻으로 남아 있기도 하다
+     * (예: Pk는 공식판 차에서는 시트, LX2PE 260902에서는 사용자 드라이브 모드). 빌드를 확인한 뒤에만 부른다.
+     * 1 = LX2PE.KOR 260902, 2 = 공식 ccNC 기준(KVT49L), 0 = 모르는 빌드(검사하지 않고 값 응답으로 판단).
+     */
+    private int names = -1;
+
+    private int names() {
+        if (names >= 0) return names;
+        if (loader() == null) return 0; // 다음에 다시 시도
+        if (there("Utils", "Pb", "PB", "Pn", "tl", "Qe", "Qf", "to") && there("HeadUpUtils", "qe")
+                && there("ClusterUtils", "tn") && there("DoorTrunkUtils", "Ch") && !there("DoorTrunkUtils", "Cd")) names = 1;
+        else if (there("Utils", "OY", "Py", "Pk", "tj", "Qb", "Qc", "tm") && there("HeadUpUtils", "qc")
+                && there("ClusterUtils", "tl") && there("DoorTrunkUtils", "Cd")) names = 2;
+        else names = 0;
+        Log.w(TAG, "stock build names = " + names);
+        return names;
+    }
+
+    private boolean there(String cls, String... ms) {
+        try {
+            Class<?> c = loader().loadClass(PKG + ".util." + cls);
+            for (String m : ms) if (c.getMethod(m).getReturnType() != boolean.class) return false;
+            return true;
+        } catch (Throwable t) { return false; }
+    }
 
     /** The stock left-menu check for a menu (by its minor id); null when it can't be evaluated. */
     Boolean menuSupported(int minor) {
         if (dev.ccnc.settings.api.Demo.on()) return null; // demo: a menu shows when it has items
+        int b = names();
+        if (b == 0) return null;
+        boolean lx2 = b == 1; // 이름은 순정 ui/aw "checkFirstViewType"에서 확인
         switch (minor) {
-            // names from the car's build (KVT49L, ui/aw "checkFirstViewType"); a missing one logs and returns null
             case 3315: return call("Utils", "isSupportDriverAssistance", false);
-            case 3316: return call("Utils", "OY", false);
+            case 3316: return call("Utils", lx2 ? "Pb" : "OY", false);
             case 3318: return call("EcoUtils", "c", true);
-            case 3326: return call("Utils", "Py", false);
-            case 3314: return call("HeadUpUtils", "qc", false);
-            case 3321: return call("ClusterUtils", "tl", false);
-            case 3317: return climate();
-            case 3323: return call("Utils", "Pk", false);
-            case 3319: return call("Utils", "tj", false);
-            case 3320: return call("DoorTrunkUtils", "Cd", false);
-            case 3324: return or(call("Utils", "Qb", false), call("Utils", "Qc", false));
-            case 3322: return call("Utils", "tm", false);
+            case 3326: return call("Utils", lx2 ? "PB" : "Py", false);
+            case 3314: return call("HeadUpUtils", lx2 ? "qe" : "qc", false);
+            case 3321: return call("ClusterUtils", lx2 ? "tn" : "tl", false);
+            case 3317: return climate(lx2 ? "B" : "A", lx2 ? "vh" : "vf");
+            case 3323: return call("Utils", lx2 ? "Pn" : "Pk", false);
+            case 3319: return call("Utils", lx2 ? "tl" : "tj", false);
+            case 3320: return call("DoorTrunkUtils", lx2 ? "Ch" : "Cd", false);
+            case 3324: return or(call("Utils", lx2 ? "Qe" : "Qb", false), call("Utils", lx2 ? "Qf" : "Qc", false));
+            case 3322: return call("Utils", lx2 ? "to" : "tm", false);
             default: return null;
         }
     }
 
-    /** util.o.A(ctx).vf() */
-    private Boolean climate() {
+    /** 순정 주차 안전의 '카메라 설정' 화면. 항목 번호가 펌웨어마다 달라 확인한 빌드에서만 연다. */
+    Intent camera() {
+        if (dev.ccnc.settings.api.Demo.on() || names() != 1) return null;
+        try {
+            int id = stockCtx.getResources().getIdentifier("camera_setting", "string", PKG);
+            Intent i = new Intent().setClassName(PKG, PKG + ".rearcamera.RearCameraSecondDepth")
+                    .putExtra("rearcamera_item", id).putExtra("rearcamera_position", 0);
+            return id == 0 || app.getPackageManager().resolveActivity(i, 0) == null ? null : i;
+        } catch (Throwable t) { return null; }
+    }
+
+    /** util.o.A(ctx).vf() (이름은 빌드마다 다름) */
+    private Boolean climate(String get, String check) {
         try {
             ClassLoader l = loader();
             if (l == null) return null;
             Class<?> c = l.loadClass(PKG + ".util.o");
-            Object o = c.getMethod("A", Context.class).invoke(null, stockCtx);
-            return (Boolean) c.getMethod("vf").invoke(o);
-        } catch (Throwable t) { Log.w(TAG, "stock check util.o.A/vf missing: " + t); return null; }
+            Object o = c.getMethod(get, Context.class).invoke(null, stockCtx);
+            return (Boolean) c.getMethod(check).invoke(o);
+        } catch (Throwable t) { Log.w(TAG, "stock check util.o." + get + "/" + check + " failed: " + t); return null; }
     }
 }

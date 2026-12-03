@@ -71,7 +71,7 @@ public final class UserProfileSection extends Section {
                     final int id = i;
                     p.value(Profiles.name(x, id), new Fn.Str() { @Override public String get() { return "Rename"; } },
                             new Fn.Act() { @Override public void run(final Host h) {
-                                Ask.text(h.activity(), "Profile Name", Profiles.name(x, id), false, 20, new Ask.Text() {
+                                Ask.text(h.activity(), "Profile Name", Profiles.name(x, id), false, 14, new Ask.Text() {
                                     @Override public void onText(String v) {
                                         if (v.length() == 0) return;
                                         Car.call(Car.manager(x, "com.hkmc.userprofile.UserProfileManager"), "setUserName",
@@ -82,7 +82,9 @@ public final class UserProfileSection extends Section {
                             } });
                 }
                 p.heading(p.word(6002, "Security"));
-                p.note("Profile passwords, linked accounts and Digital Key are not available in ccNC Setup.");
+                // 한글판: 비밀번호, 블루링크 계정, 블루투스 기기·디지털 키 연동, 초기화는 순정 화면이 한다.
+                p.note("Password, Bluelink account, linked phone, Digital Key and profile reset are on the stock screen.");
+                p.activity("Open Stock Screen", new android.content.Intent().setClassName(PKG, PKG + ".UserProfileMainActivity"));
             }
         });
     }
