@@ -1,0 +1,37 @@
+name: Source build test
+on:
+  push:
+    branches: [source-build]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Tools
+        run: |
+          # 앱의 build.sh는 설치된 최신 버전을 고르므로, 버전을 고정한 SDK 폴더를 따로 만듭니다.
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" "platforms;android-34" >/dev/null || true
+          mkdir -p "$RUNNER_TEMP/sdk/build-tools" "$RUNNER_TEMP/sdk/platforms"
+          ln -s "$ANDROID_HOME/build-tools/34.0.0" "$RUNNER_TEMP/sdk/build-tools/34.0.0"
+          ln -s "$ANDROID_HOME/platforms/android-34" "$RUNNER_TEMP/sdk/platforms/android-34"
+          test -f "$RUNNER_TEMP/sdk/platforms/android-34/android.jar"
+          curl -fsSL -o "$RUNNER_TEMP/apktool.jar" \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar
+      - name: Build 12 apps and compare
+        run: |
+          export ANDROID_HOME="$RUNNER_TEMP/sdk" APKTOOL="$RUNNER_TEMP/apktool.jar"
+          bash tools/build-source.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-build-report
+          path: |
+            out/report.txt
+            out/source/log
