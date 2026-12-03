@@ -1,6 +1,8 @@
 name: Build Korean ccNC
 on:
   push:
+    branches: [main]
+    paths-ignore: ['**.md']   # 문서만 바뀌면 빌드하지 않음
   workflow_dispatch:
 permissions:
   contents: write
@@ -18,11 +20,17 @@ jobs:
           mkdir -p .tools
           curl -fsSL -o .tools/apktool.jar \
             https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar
-      - name: Signing key (self-contained, no secret)
+      - name: Signing key (fixed, from secrets)
+        env:
+          KEY_PEM: ${{ secrets.SIGN_KEY_PEM }}
+          CERT_PEM: ${{ secrets.SIGN_CERT_PEM }}
         run: |
+          # 키가 없으면 새로 만들지 않고 중단: 서명키가 바뀌면 차량에서 덮어 설치가 안 됨
+          [ -n "$KEY_PEM" ] && [ -n "$CERT_PEM" ] || { echo "::error::SIGN_KEY_PEM / SIGN_CERT_PEM 시크릿이 없습니다"; exit 1; }
           umask 077
-          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem" \
-            -days 10000 -sha256 -subj "/CN=ccnc-kr"
+          printf '%s\n' "$KEY_PEM" > "$RUNNER_TEMP/key.pem"
+          printf '%s\n' "$CERT_PEM" > "$RUNNER_TEMP/cert.pem"
+          openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha256
           echo "SIGN_KEY=$RUNNER_TEMP/key.pem" >> "$GITHUB_ENV"
           echo "SIGN_CERT=$RUNNER_TEMP/cert.pem" >> "$GITHUB_ENV"
       - name: Translate & package
@@ -39,5 +47,5 @@ jobs:
         run: |
           tag="kr-${{ github.run_number }}"
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ccNC 한글판 $tag" \
-            --notes "공식 ccNC를 한글화한 빌드. ccnc-gen5w-KR-usb.zip 을 FAT32 USB 루트에 풀고 NEMESIS 설치. 기존 ccNC는 먼저 삭제 필요." \
+            --notes "공식 ccNC를 한글화한 빌드. ccnc-gen5w-KR-usb.zip 을 FAT32 USB 루트에 풀고 NEMESIS 설치. 정품 ccNC나 kr-2 이하 한글판은 먼저 삭제하고 재시작한 뒤 설치(서명키 다름)." \
             out/ccnc-gen5w-KR-usb.zip || echo "release skipped"

@@ -9,7 +9,8 @@
 ## 동작 방식
 - GitHub Actions가 **공식 ccNC 릴리스를 내려받아** → `ko_strings.json` 사전으로 apktool 패치 →
   재서명 → NEMESIS USB 패키지로 다시 묶습니다. (원본 저장소 코드는 포함하지 않음)
-- 서명키는 빌드 때 자동 생성(secret 불필요).
+- 서명키는 저장소 시크릿 `SIGN_KEY_PEM`·`SIGN_CERT_PEM`의 고정 키를 사용(없으면 빌드 중단).
+- `.md` 문서만 바꾼 푸시는 빌드하지 않음.
 
 ## 빌드
 저장소를 올리면 Actions가 자동 빌드 → **Releases / Artifacts 의 `ccnc-gen5w-KR-usb.zip`**.
@@ -18,7 +19,7 @@
 
 ## 설치 (차량: NEMESIS 필요)
 1. `ccnc-gen5w-KR-usb.zip` 을 FAT32/exFAT USB 루트에 압축 해제
-2. ⚠️ **기존 정품 ccNC 를 NEMESIS 매니저에서 먼저 삭제** (재서명되어 서명키가 달라 덮어쓰기 불가)
+2. ⚠️ **정품 ccNC 또는 `kr-2` 이하 한글판은 NEMESIS 매니저에서 먼저 삭제 → 헤드유닛 재시작** (서명키가 달라 덮어쓰기 불가)
 3. USB 꽂고 NEMESIS 설치 → 재시작 → Home → ccNC Home > Always
 
 ## 번역 범위
