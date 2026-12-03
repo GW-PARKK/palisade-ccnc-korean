@@ -2,7 +2,7 @@ name: Build Korean ccNC
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md']   # 문서만 바뀌면 빌드하지 않음
+    paths-ignore: ['**.md', 'docs/**']   # 문서와 사진만 바뀌면 빌드하지 않음
   workflow_dispatch:
 permissions:
   contents: write
