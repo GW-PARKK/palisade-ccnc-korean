@@ -14,6 +14,7 @@ import java.util.Calendar;
 
 import dev.ccnc.common.Art;
 import dev.ccnc.common.Fonts;
+import dev.ccnc.common.WeatherFeed;
 
 /**
  * ccNC Weather scene (WEATHER.Main) painted in 1920 x 720 screen coordinates: location row, then the
@@ -22,37 +23,46 @@ import dev.ccnc.common.Fonts;
  */
 final class WeatherView extends View {
 
+    private static final String STOCK = "com.hkmc.telematics.Weather";
     private static final float DW = 1920f, DH = 720f;
     private static final int DIM_DARK = 0x80DFEDFE;   // HYUNDAI vendor colour for secondary values
     /** Primary text: white in dark themes, the theme's dark ink in light ones (read at draw time). */
     private static int white() { return dev.ccnc.common.Palette.LIGHT ? dev.ccnc.common.Palette.TEXT : 0xFFFFFFFF; }
     /** Secondary values: the vendor's translucent white in dark themes, the theme's subtext in light ones. */
     private static int dim() { return dev.ccnc.common.Palette.LIGHT ? dev.ccnc.common.Palette.SUBTEXT : DIM_DARK; }
-    private static final String[] ICON = {"", "clear", "few_clouds", "broken_clouds", "overcast", "cloudy_clearing_later",
-            "clear_cloudy_later", "showers", "showers", "showers", "showers", "showers", "showers",
-            "getting_cloudy_rain_later", "getting_cloudy_rain_later", "rain_clear_later", "rain_clear_later", "rain_clear_later",
-            "cloudy_snow_later", "cloudy_snow_later", "cloudy_snow_later", "getting_cloudy_snow_later", "getting_cloudy_snow_later",
-            "snow_clear_later", "snow_clear_later", "snow_clear_later", "rain_snow", "rain_snow", "rain_snow",
-            "getting_cloudy_rain_snow_later", "getting_cloudy_rain_snow_later", "snow_rain", "snow_rain", "snow_rain",
-            "getting_cloudy_snow_rain_later", "getting_cloudy_snow_rain_later", "rain_snow_clear_later", "rain_snow_clear_later",
-            "rain_snow_clear_later", "thunderstorms", "misty"};
-    private static final String[] TEXT = {"", "Clear", "Few Clouds", "Broken Clouds", "Overcast", "Cloudy, Clearing Later",
+    // "Clear" is also the radio keypad's erase key in ko_strings.json, so the sky condition is written in Korean here.
+    private static final String[] TEXT = {"", "맑음", "Few Clouds", "Broken Clouds", "Overcast", "Cloudy, Clearing Later",
             "Clear, Cloudy Later", "Showers", "Showers", "Showers", "Rain", "Rain", "Rain", "Rain", "Rain",
             "Rain, Clear Later", "Rain, Clear Later", "Rain, Clear Later", "Snow", "Snow", "Snow", "Snow", "Snow",
             "Snow, Clear Later", "Snow, Clear Later", "Snow, Clear Later", "Sleet", "Sleet", "Sleet", "Sleet", "Sleet",
             "Sleet", "Sleet", "Sleet", "Sleet", "Sleet", "Sleet, Clear Later", "Sleet, Clear Later", "Sleet, Clear Later",
             "Thunderstorms", "Misty"};
-    private static final String[] DAYS = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-    private static final String[] MONTHS = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    private static final String[] DAYS = {"일", "월", "화", "수", "목", "금", "토"};
+
+    private static final String[] NEAR = {"오늘", "내일", "모레"};
+    private static final String[] DUST = {"", "대기질 좋음", "대기질 보통", "대기질 나쁨", "대기질 매우 나쁨"};
+    private static final int[] DUST_COLOR = {0, 0xFF4FA8F0, 0xFF4CC07A, 0xFFF0963C, 0xFFEB5757};
 
     private Feed.Data data;
+    private Bitmap logo;
     boolean forecastTab = true;
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF r = new RectF();
     private float k;
 
-    WeatherView(Context c) { super(c); }
+    WeatherView(Context c) { super(c); logo = logo(c); }
+
+    /** Data provider's mark: Korean units get their weather from K-Weather, whose mark is read from the unit's own weather app. */
+    private static Bitmap logo(Context c) {
+        try {
+            if (Class.forName("com.hkmc.BuildInfo").getField("REGION").getInt(null) != 0) return Art.weather(c, "we_ic_logo_vaisala");
+        } catch (Throwable ignored) {}
+        try {
+            android.content.res.Resources r = c.getPackageManager().getResourcesForApplication(STOCK);
+            return android.graphics.BitmapFactory.decodeResource(r, r.getIdentifier("we_ic_logo_kweather", "drawable", STOCK));
+        } catch (Throwable t) { return null; }
+    }
 
     void setData(Feed.Data d) { data = d; invalidate(); }
 
@@ -80,9 +90,10 @@ final class WeatherView extends View {
     }
 
     private Bitmap wx(int icon, boolean night) {
-        if (icon < 1 || icon >= ICON.length) return null;
-        Bitmap b = Art.weather(getContext(), ICON[icon] + (night ? "_night" : "_day"));
-        return b != null ? b : Art.weather(getContext(), ICON[icon] + "_day");
+        if (icon < 1 || icon >= TEXT.length) return null;
+        String n = WeatherFeed.iconName(icon);
+        Bitmap b = Art.weather(getContext(), n + (night ? "_night" : "_day"));
+        return b != null ? b : Art.weather(getContext(), n + "_day");
     }
 
     private String temp(double c) {
@@ -92,12 +103,13 @@ final class WeatherView extends View {
 
     private static String pct(double v) { return Double.isNaN(v) ? "" : Math.round(v) + "%"; }
 
-    private static String dayLabel(String t) {
+    /** The stock Korean screen's labels: the first three days by name, then the date. */
+    private static String dayLabel(String t, int i) {
         if (t == null || t.length() < 8 || !t.substring(0, 8).matches("\\d{8}")) return "";
         Calendar c = Calendar.getInstance();
         c.clear();
         c.set(Integer.parseInt(t.substring(0, 4)), Integer.parseInt(t.substring(4, 6)) - 1, Integer.parseInt(t.substring(6, 8)));
-        return DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ", " + MONTHS[c.get(Calendar.MONTH)] + " " + c.get(Calendar.DAY_OF_MONTH);
+        return (i < NEAR.length ? NEAR[i] : (c.get(Calendar.MONTH) + 1) + "월 " + c.get(Calendar.DAY_OF_MONTH) + "일") + " (" + DAYS[c.get(Calendar.DAY_OF_WEEK) - 1] + ")";
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
@@ -121,7 +133,7 @@ final class WeatherView extends View {
         // Location row
         img(c, Art.weather(getContext(), "we_ic_current"), 36, 106, 32, 32);
         txt(c, data.place, 84, 122, 532, 24, white(), Fonts.SEMIBOLD, Paint.Align.LEFT);
-        img(c, Art.weather(getContext(), "we_ic_logo_vaisala"), 24 + 1852 - 156 + 4, 101, 147, 42);
+        if (logo != null) img(c, logo, 24 + 1852 - 156 + 4, 101, 147, 147f * logo.getHeight() / logo.getWidth());
 
         if (forecastTab) drawForecast(c); else drawToday(c);
     }
@@ -133,7 +145,7 @@ final class WeatherView extends View {
         for (int i = 0; i < 6 && i < data.days.size(); i++) {
             Feed.Slot s = data.days.get(i);
             float x = ox + i * 308 + 20;
-            txt(c, dayLabel(s.time), x, oy + 40, 252, 32, white(), Fonts.REGULAR, Paint.Align.CENTER);
+            txt(c, dayLabel(s.time, i), x, oy + 40, 252, 32, white(), Fonts.REGULAR, Paint.Align.CENTER);
             img(c, wx(s.icon, false), x + 58, oy + 104, 136, 136);
             if (s.icon > 0 && s.icon < TEXT.length) txt(c, TEXT[s.icon], x, oy + 289, 252, 32, white(), Fonts.REGULAR, Paint.Align.CENTER);
             String mx = temp(s.temp), mn = Double.isNaN(s.min) ? "" : "/ " + temp(s.min);
@@ -168,6 +180,7 @@ final class WeatherView extends View {
             img(c, wx(n.icon, n.dayNight == 1), 153, oy + 107, 296, 296);
             txt(c, temp(n.temp), 469, oy + 107 + 40, 368, 60, white(), Fonts.REGULAR, Paint.Align.CENTER);
             if (n.icon > 0 && n.icon < TEXT.length) txt(c, TEXT[n.icon], 469, oy + 107 + 108 + 40, 368, 32, white(), Fonts.REGULAR, Paint.Align.CENTER);
+            if (n.dust > 0 && n.dust < DUST.length) txt(c, DUST[n.dust], 469, oy + 107 + 160 + 40, 368, 28, DUST_COLOR[n.dust], Fonts.REGULAR, Paint.Align.CENTER);
         }
         later(c, 979, "3 Hours Later", slot(1), oy);
         later(c, 1447, "6 Hours Later", slot(2), oy);
@@ -178,7 +191,7 @@ final class WeatherView extends View {
         txt(c, title, ix, iy + 24, 405, 40, white(), Fonts.REGULAR, Paint.Align.CENTER);
         if (s == null) return;
         Bitmap b = wx(s.icon, s.dayNight == 1);
-        if (b != null) img(c, b, ix + (405 - b.getWidth()) / 2f, iy + 48 + 5 + (168 - b.getHeight()) / 2f, 0, 0);
+        img(c, b, ix + (405 - 168) / 2f, iy + 48 + 5, 168, 168);   // the art is 296 px: at its own size it covers the title and the text
         if (s.icon > 0 && s.icon < TEXT.length) txt(c, TEXT[s.icon], ix, iy + 48 + 5 + 168 + 11 + 37, 405, 32, white(), Fonts.REGULAR, Paint.Align.CENTER);
         float py = iy + 48 + 5 + 168 + 11 + 74 + 21, cy = py + 39;
         img(c, Art.weather(getContext(), "we_ic_temp"), ix + 50, cy - 16, 32, 32);

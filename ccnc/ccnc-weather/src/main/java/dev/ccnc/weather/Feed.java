@@ -31,6 +31,7 @@ final class Feed {
         double temp = Double.NaN;      // now / 3h / 6h temperature, or the day's max
         double min = Double.NaN;       // forecast days only
         double rain = Double.NaN;      // rainfall probability in percent
+        int dust;            // Korean units, "now" only: air quality 1 good .. 4 very bad, 0 = none (stock getFindDust)
         String time = "";
     }
 
@@ -99,6 +100,7 @@ final class Feed {
                 s.dayNight = (int) num(p, "getDayNight", 0);
                 s.temp = valid(num(p, "getValue", Double.NaN));
                 s.rain = valid(num(p, "getRainfallProbability", Double.NaN));
+                s.dust = (int) num(p, "getFindDust", 0);
                 s.time = str(p, "getWeatherTime");
                 d.today.add(s);
                 Log.i(TAG, "present " + dump(p));

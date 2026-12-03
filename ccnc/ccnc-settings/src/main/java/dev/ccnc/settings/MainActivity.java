@@ -194,7 +194,7 @@ public final class MainActivity extends Activity implements Host {
                 if (s instanceof dev.ccnc.settings.sections.NavigationSection) continue;
                 boolean cluster = n.title.startsWith("Cluster");
                 if (s == null && cluster) continue; // Cluster/HUD is a menu of the Vehicle category on Gen5W
-                entries.add(new Entry(n.title, s, null, s != null ? s.icon() : null, null));
+                entries.add(new Entry(dev.ccnc.settings.api.Words.category(n.id, n.title), s, null, s != null ? s.icon() : null, null));
             }
         }
         entries.add(new Entry("Return to Stock Launcher", null, null, null, "launcher"));

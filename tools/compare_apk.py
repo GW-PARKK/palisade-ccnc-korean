@@ -9,8 +9,9 @@ CHANGED = re.compile(r"""Ldev/ccnc/(
     settings/(MainActivity|api/(Ask|Page|Scontrol|Words)
         |sections/(Vehicle(Fix|Level|Section|SectionUsm)|Button(Section|SectionStock)|General(Section|Stock)|Display(Section|Cluster)
             |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section))
-    |home/(AppRepo|ChromeViews|Curated|HomeActivity|StockMenus|WelcomePage)
-    |common/(Chrome|QuickCar|Themes)
+    |home/(AppRepo|ChromeViews|Curated|HomeActivity|QuickControl|StockMenus|WelcomePage)
+    |common/(Chrome|QuickCar|Themes|WeatherFeed)
+    |weather/(Feed|MainActivity|WeatherView)
     )(\$\w+)*;""", re.X)
 
 def files(p, pre):

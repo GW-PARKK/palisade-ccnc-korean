@@ -403,13 +403,14 @@ final class QuickControl {
 
         private WeatherFeed.Report demoWeather() {
             WeatherFeed.Report r = new WeatherFeed.Report();
-            r.place = "Toronto"; r.condition = "Few Clouds"; r.tempC = 4;
-            String[] cond = {"Few Clouds", "Showers", "Clear", "Snow"};
+            r.place = "Toronto"; r.condition = "Few Clouds"; r.code = 2; r.tempC = 4;
+            String[] cond = {"Few Clouds", "Showers", "맑음", "Snow"};
+            int[] code = {2, 7, 1, 18};
             java.util.Calendar cal = java.util.Calendar.getInstance();
             for (int i = 0; i < 4; i++) {
                 WeatherFeed.Day d = new WeatherFeed.Day();
                 d.time = String.format(java.util.Locale.US, "%1$tY%1$tm%1$td", cal);
-                d.condition = cond[i]; d.maxC = 6 - i; d.minC = -2 - i;
+                d.condition = cond[i]; d.code = code[i]; d.maxC = 6 - i; d.minC = -2 - i;
                 r.days.add(d);
                 cal.add(java.util.Calendar.DAY_OF_MONTH, 1);
             }
@@ -778,7 +779,7 @@ final class QuickControl {
                 label(c, line.isEmpty() ? "--" : line, t.right - 22 * k, t.centerY() + 10 * k, 24, Palette.SUBTEXT, Paint.Align.RIGHT);
                 return;
             }
-            Bitmap ic = w == null ? null : wxIcon(w.condition, true);
+            Bitmap ic = w == null ? null : wxIcon(w.code, true);
             RectF ir = new RectF(t.left + 20 * k, t.top + 35 * k, t.left + 140 * k, t.top + 155 * k);
             if (ic != null) c.drawBitmap(ic, null, ir, img);
             float x = ic != null ? ir.right + 22 * k : t.left + 22 * k;
@@ -793,7 +794,7 @@ final class QuickControl {
             label(c, TextUtils.ellipsize(w.place, textPaint(22), avail, TextUtils.TruncateAt.END).toString(), x, t.top + 162 * k, 22, Palette.SUBTEXT, Paint.Align.LEFT);
             if (!w.days.isEmpty()) {   // today's high / low, top right
                 WeatherFeed.Day d = w.days.get(0);
-                if (!Double.isNaN(d.maxC)) label(c, "H " + deg(w, d.maxC) + "  L " + deg(w, d.minC), t.right - 22 * k, t.top + 50 * k, 22, Palette.SUBTEXT, Paint.Align.RIGHT);
+                if (!Double.isNaN(d.maxC)) label(c, "최고 " + deg(w, d.maxC) + "  최저 " + deg(w, d.minC), t.right - 22 * k, t.top + 50 * k, 22, Palette.SUBTEXT, Paint.Align.RIGHT);
             }
             if (r < 4) return;
             fill.setColor(Palette.DIVIDER);
@@ -803,7 +804,7 @@ final class QuickControl {
                 WeatherFeed.Day d = w.days.get(start + i);
                 float cy = t.top + (230 + i * 62) * k;
                 label(c, dayName(d.time), t.left + 22 * k, cy + 9 * k, 24, ink(), Paint.Align.LEFT);
-                Bitmap di = wxIcon(d.condition, false);
+                Bitmap di = wxIcon(d.code, false);
                 if (di != null) c.drawBitmap(di, null, new RectF(t.centerX() - 26 * k, cy - 26 * k, t.centerX() + 26 * k, cy + 26 * k), img);
                 label(c, deg(w, d.maxC) + " / " + deg(w, d.minC), t.right - 22 * k, cy + 9 * k, 24, Palette.SUBTEXT, Paint.Align.RIGHT);
             }
@@ -814,8 +815,8 @@ final class QuickControl {
             return (w.fahrenheit ? Math.round(c * 1.8 + 32) : Math.round(c)) + "\u00b0";
         }
 
-        private Bitmap wxIcon(String condition, boolean now) {
-            String n = WeatherFeed.iconName(condition);
+        private Bitmap wxIcon(int code, boolean now) {
+            String n = WeatherFeed.iconName(code);
             int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
             boolean night = now && (h < 6 || h >= 19);
             Bitmap b = dev.ccnc.common.Art.weather(getContext(), n + (night ? "_night" : "_day"));

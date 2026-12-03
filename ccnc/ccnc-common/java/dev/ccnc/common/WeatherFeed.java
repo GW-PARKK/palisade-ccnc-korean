@@ -199,27 +199,19 @@ public final class WeatherFeed {
         return l.isEmpty() ? null : l.get(0);
     }
 
+    /** ccNC icon name per service weather code (1..40, the order of the stock home's kr_weather_code_NN). */
+    private static final String[] ICON = {"", "clear", "few_clouds", "broken_clouds", "overcast", "cloudy_clearing_later",
+            "clear_cloudy_later", "showers", "showers", "showers", "showers", "showers", "showers",
+            "getting_cloudy_rain_later", "getting_cloudy_rain_later", "rain_clear_later", "rain_clear_later", "rain_clear_later",
+            "cloudy_snow_later", "cloudy_snow_later", "cloudy_snow_later", "getting_cloudy_snow_later", "getting_cloudy_snow_later",
+            "snow_clear_later", "snow_clear_later", "snow_clear_later", "rain_snow", "rain_snow", "rain_snow",
+            "getting_cloudy_rain_snow_later", "getting_cloudy_rain_snow_later", "snow_rain", "snow_rain", "snow_rain",
+            "getting_cloudy_snow_rain_later", "getting_cloudy_snow_rain_later", "rain_snow_clear_later", "rain_snow_clear_later",
+            "rain_snow_clear_later", "thunderstorms", "misty"};
+
     /**
-     * ccNC icon name for a condition, matched on the (English) text the stock home shows.
-     * Unknown text falls back to the generic overcast cloud.
+     * Icon for a weather code. The condition text cannot be used: the stock home shows it in the unit's
+     * language ("맑음"), and an unknown code falls back to the generic overcast cloud.
      */
-    public static String iconName(String condition) {
-        String c = condition == null ? "" : condition.toLowerCase(Locale.US);
-        boolean rain = c.contains("rain") || c.contains("shower") || c.contains("drizzle");
-        boolean snow = c.contains("snow") || c.contains("flurr") || c.contains("sleet");
-        boolean later = c.contains("later") || c.contains("then");
-        if (c.contains("thunder") || c.contains("storm")) return "thunderstorms";
-        if (rain && snow) return later ? "rain_snow_clear_later" : "rain_snow";
-        if (snow) return c.contains("clear") ? "snow_clear_later" : later ? "cloudy_snow_later" : "snow_rain";
-        if (rain) return c.contains("clear") ? "rain_clear_later" : later ? "getting_cloudy_rain_later" : "showers";
-        if (c.contains("mist") || c.contains("fog") || c.contains("haze")) return "misty";
-        if (c.contains("overcast")) return "overcast";
-        if (c.contains("broken") || c.contains("mostly cloud") || c.contains("cloudy")) {
-            if (c.contains("clear") && later) return c.startsWith("clear") ? "clear_cloudy_later" : "cloudy_clearing_later";
-            return "broken_clouds";
-        }
-        if (c.contains("few") || c.contains("partly") || c.contains("scattered")) return "few_clouds";
-        if (c.contains("clear") || c.contains("sun") || c.contains("fair")) return "clear";
-        return "overcast";
-    }
+    public static String iconName(int code) { return code < 1 || code >= ICON.length ? "overcast" : ICON[code]; }
 }

@@ -31,7 +31,7 @@ public final class MainActivity extends Activity implements Feed.Listener {
 
     private static Feed.Data demo() {
         Feed.Data d = new Feed.Data();
-        d.place = "Toronto, ON";
+        d.place = "서울특별시 중구";
         int[] icons = {1, 3, 7, 4, 26, 39};
         java.util.Calendar cal = java.util.Calendar.getInstance();
         for (int i = 0; i < 6; i++) {
@@ -51,6 +51,7 @@ public final class MainActivity extends Activity implements Feed.Listener {
             s.dayNight = i == 2 ? 1 : 0;
             s.temp = 12 - i * 2;
             s.rain = 10 + i * 20;
+            s.dust = 1;
             d.today.add(s);
         }
         return d;
