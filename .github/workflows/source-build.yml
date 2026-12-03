@@ -1,11 +1,11 @@
-name: Source build (Korean ccNC)
+name: Build Korean ccNC
 on:
   push:
-    branches: [source-build]
-    paths-ignore: ['**.md']
+    branches: [main]
+    paths-ignore: ['**.md']   # 문서만 바뀌면 빌드하지 않음
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -40,13 +40,14 @@ jobs:
           openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha256
       - name: Translate, sign, package
         env:
-          # 소스판 번호는 100부터: 공식 APK로 만든 한글판보다 항상 높은 버전이 되게 합니다.
+          # 한글판 번호 = 100 + 실행 번호. 이 워크플로 파일 이름을 바꾸면 번호가 처음으로 돌아가니 바꾸지 마세요.
           RUN: ${{ github.run_number }}
         run: |
           export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" APKTOOL="$RUNNER_TEMP/apktool.jar"
           export SIGN_KEY="$RUNNER_TEMP/key.pem" SIGN_CERT="$RUNNER_TEMP/cert.pem"
           export SRC_APKS="$PWD/out/source/apk" KR_REV=$((100 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
           sh translate.sh
+          echo "PKG_VER=$(unzip -p out/w/usb/packages/ccnc.gen5w.zip NEMESIS.data | sed -n 's/^package-version=//p')" >> "$GITHUB_ENV"
       - name: Verify package
         run: |
           export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
@@ -59,6 +60,20 @@ jobs:
           name: ccnc-gen5w-KR-src-usb
           path: out/ccnc-gen5w-KR-src-usb.zip
           if-no-files-found: error
+      - name: Release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cat > "$RUNNER_TEMP/notes.md" <<'N'
+          공식 ccNC 2.0.6 소스로 빌드한 한글판입니다. 기능은 공식 2.0.6과 같고 글자만 한글입니다.
+
+          **설치**
+          1. NEMESIS 매니저에서 기존 ccNC 삭제 → 헤드유닛 재시작 (이 저장소의 `v2.0.6.x` 한글판이 이미 깔려 있으면 생략)
+          2. `ccnc-gen5w-KR-src-usb.zip`을 exFAT/FAT32 USB 루트에 풀기 (`NEMESIS.data`와 `packages`가 루트에 보여야 함)
+          3. 정차 상태에서 USB를 꽂고 NEMESIS에서 설치 → 재시작 → USB 뽑기
+          N
+          gh release create "v$PKG_VER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "ccNC 한글판 $PKG_VER" --notes-file "$RUNNER_TEMP/notes.md" out/ccnc-gen5w-KR-src-usb.zip
       - uses: actions/upload-artifact@v4
         if: always()
         with:

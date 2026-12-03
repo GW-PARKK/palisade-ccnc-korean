@@ -6,20 +6,27 @@
 
 ! 아직까지는 기본버전에서 한글화만 한 버전이며 곧 펠리세이드 LX2 순정을 백업하여 세부설정까지 최대한 만들어볼 생각입니다 !
 
+## 내려받기
+**[최신 릴리스](../../releases/latest)의 `ccnc-gen5w-KR-src-usb.zip`** 을 받으세요.
+⛔ `kr-1`~`kr-3` 릴리스는 버전 표기 문제로 NEMESIS가 설치를 거부하므로 쓰지 마세요.
+
 ## 동작 방식
-- GitHub Actions가 **공식 ccNC 릴리스를 내려받아** → `ko_strings.json` 사전으로 apktool 패치 →
-  재서명 → NEMESIS USB 패키지로 다시 묶습니다. (원본 저장소 코드는 포함하지 않음)
+- `ccnc/`에 있는 **공식 ccNC v2.0.6 소스**로 앱 12개를 빌드 → `ko_strings.json` 사전으로 한글 적용 →
+  고정 키로 서명 → NEMESIS USB 패키지로 묶습니다.
+- 공식 소스에 없는 폰트·그림과 시스템 패치 도구는 빌드할 때 공식 릴리스에서 꺼내 씁니다(저장소에는 없음).
 - 서명키는 저장소 시크릿 `SIGN_KEY_PEM`·`SIGN_CERT_PEM`의 고정 키를 사용(없으면 빌드 중단).
-- `.md` 문서만 바꾼 푸시는 빌드하지 않음.
+- 버전은 `2.0.6.<번호>`입니다. NEMESIS는 숫자와 점으로 된 버전만 받습니다.
 
 ## 빌드
-저장소를 올리면 Actions가 자동 빌드 → **Releases / Artifacts 의 `ccnc-gen5w-KR-usb.zip`**.
-- 공식 버전이 바뀌면 `translate.sh`의 `CCNC_VER` 수정 후 푸시.
-- 번역 추가/수정은 `ko_strings.json` 만 편집.
+`main`에 푸시하면 Actions가 빌드·검사 후 릴리스를 만듭니다(`.md`만 바꾼 푸시는 제외).
+- 번역 추가·수정: `ko_strings.json`
+- 메뉴·기능 추가: `ccnc/`의 앱 소스
+- 검사: `tools/compare_apk.py`(공식 APK와 비교), `tools/verify_package.py`(설치 파일 검사).
+  앱 소스를 고치면 비교 단계에서 차이가 나므로 그때 비교 기준도 함께 고쳐야 합니다.
 
-## 설치 (차량: NEMESIS 필요)
-1. `ccnc-gen5w-KR-usb.zip` 을 FAT32/exFAT USB 루트에 압축 해제
-2. ⚠️ **정품 ccNC 또는 `kr-2` 이하 한글판은 NEMESIS 매니저에서 먼저 삭제 → 헤드유닛 재시작** (서명키가 달라 덮어쓰기 불가)
+## 설치 (차량: NEMESIS 1.17.1 이상)
+1. ⚠️ **정품 ccNC는 NEMESIS 매니저에서 먼저 삭제 → 헤드유닛 재시작** (서명키가 달라 덮어쓰기 불가)
+2. `ccnc-gen5w-KR-src-usb.zip` 을 FAT32/exFAT USB 루트에 압축 해제
 3. USB 꽂고 NEMESIS 설치 → 재시작 → Home → ccNC Home > Always
 
 ## 번역 범위
