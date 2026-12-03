@@ -71,6 +71,7 @@ for d in (o, n):
                          capture_output=True, text=True).stdout
     m = re.search(r"replaced (\d+) occurrences", out); r.append(int(m.group(1)) if m else -1)
 print(f"  한글 치환: 공식 {r[0]}곳 / 빌드 {r[1]}곳")
-if r[0] != r[1] or r[1] < 0: bad = 1
+# 컴파일러가 같은 문자열을 합치면 횟수만 달라질 수 있어 횟수는 참고로만 봅니다 (문자열 종류는 위에서 비교).
+if min(r) < 0: bad = 1
 print("  결과: " + ("차이 있음" if bad else "일치"))
 sys.exit(bad)

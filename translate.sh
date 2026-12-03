@@ -2,10 +2,16 @@
 # 공식 ccNC(JacobPantuso)를 받아 ko_strings.json 으로 12개 앱을 한글화하고,
 # 재서명 후 NEMESIS USB 패키지로 다시 묶습니다.
 #   필요: apktool.jar, ANDROID_BUILD_TOOLS(apksigner,zipalign), SIGN_KEY(RSA PEM), SIGN_CERT(cert PEM)
+#   선택: SRC_APKS=소스로 빌드한 APK 폴더 (공식 APK 대신 사용), KR_REV=한글판 번호(숫자), OUT_NAME=결과 파일 이름
 # 결과: out/ccnc-gen5w-KR-usb.zip
 set -e
 HERE=$(cd "$(dirname "$0")" && pwd)
 CCNC_VER=${CCNC_VER:-2.0.6}
+KR_REV=${KR_REV:?한글판 번호(숫자)가 필요합니다}
+OUT_NAME=${OUT_NAME:-ccnc-gen5w-KR-usb.zip}
+# NEMESIS는 숫자와 점으로 된 버전만 받습니다 ("2.0.6-kr" 같은 이름은 설치가 거부됨).
+PKG_VER=$CCNC_VER.$KR_REV
+case $PKG_VER in *[!0-9.]*) echo "버전은 숫자와 점만 가능: $PKG_VER"; exit 1;; esac
 APKTOOL=${APKTOOL:-$HERE/.tools/apktool.jar}
 BT=$ANDROID_BUILD_TOOLS
 SIGN_KEY=${SIGN_KEY:?}; SIGN_CERT=${SIGN_CERT:?}
@@ -17,6 +23,11 @@ curl -fsSL -o "$W/ccnc.zip" \
   "https://github.com/JacobPantuso/ccnc-gen5w/releases/download/v$CCNC_VER/ccnc.gen5w-$CCNC_VER-nemesis.zip"
 mkdir -p "$W/src"; unzip -q "$W/ccnc.zip" -d "$W/src"
 mkdir -p "$W/pkg"; unzip -q "$W/src/packages/ccnc.gen5w.zip" -d "$W/pkg"
+
+if [ -n "${SRC_APKS:-}" ]; then
+  echo "== 소스로 빌드한 APK 사용"
+  for apk in "$W/pkg/files/apks/"*.apk; do cp "$SRC_APKS/$(basename "$apk")" "$apk"; done
+fi
 
 openssl pkcs8 -topk8 -nocrypt -inform PEM -outform DER -in "$SIGN_KEY" -out "$W/key.pk8"
 
@@ -33,11 +44,11 @@ done
 rm -f "$W/key.pk8"
 
 echo "== 버전 올리고 재패키징"
-sed -i "s/^package-version=$CCNC_VER/package-version=$CCNC_VER-kr/" "$W/pkg/NEMESIS.data"
+sed -i "s/^package-version=.*/package-version=$PKG_VER/" "$W/pkg/NEMESIS.data"
 mkdir -p "$W/usb/packages"
 (cd "$W/pkg" && zip -q -r -X "$W/usb/packages/ccnc.gen5w.zip" .)
 cp "$W/src/NEMESIS.data" "$W/usb/NEMESIS.data"
-rm -f "$OUT/ccnc-gen5w-KR-usb.zip"
-(cd "$W/usb" && zip -q -r -X "$OUT/ccnc-gen5w-KR-usb.zip" NEMESIS.data packages)
-ls -l "$OUT/ccnc-gen5w-KR-usb.zip"
-echo "완료: out/ccnc-gen5w-KR-usb.zip"
+rm -f "$OUT/$OUT_NAME"
+(cd "$W/usb" && zip -q -r -X "$OUT/$OUT_NAME" NEMESIS.data packages)
+ls -l "$OUT/$OUT_NAME"
+echo "완료: out/$OUT_NAME ($PKG_VER)"

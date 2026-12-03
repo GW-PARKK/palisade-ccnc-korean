@@ -1,5 +1,5 @@
 #!/bin/bash
-# ccnc/ 의 공식 소스로 12개 앱을 빌드하고 공식 APK와 비교합니다 (시험용: 설치 패키지는 만들지 않음).
+# ccnc/ 의 공식 소스로 12개 앱을 빌드하고 공식 APK와 비교합니다 (결과: out/source/apk, 설치 패키지는 translate.sh가 만듦).
 # 공식 소스에 없는 폰트·그림은 공식 릴리스 APK에서 꺼내 씁니다 (저장소에는 넣지 않음).
 #   필요: ANDROID_HOME(build-tools, platforms 하나씩), APKTOOL, JDK, python3
 set -uo pipefail

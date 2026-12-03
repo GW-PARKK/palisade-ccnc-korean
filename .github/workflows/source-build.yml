@@ -1,4 +1,4 @@
-name: Source build test
+name: Source build (Korean ccNC)
 on:
   push:
     branches: [source-build]
@@ -28,6 +28,37 @@ jobs:
         run: |
           export ANDROID_HOME="$RUNNER_TEMP/sdk" APKTOOL="$RUNNER_TEMP/apktool.jar"
           bash tools/build-source.sh
+      - name: Signing key (fixed, from secrets)
+        env:
+          KEY_PEM: ${{ secrets.SIGN_KEY_PEM }}
+          CERT_PEM: ${{ secrets.SIGN_CERT_PEM }}
+        run: |
+          [ -n "$KEY_PEM" ] && [ -n "$CERT_PEM" ] || { echo "::error::SIGN_KEY_PEM / SIGN_CERT_PEM 시크릿이 없습니다"; exit 1; }
+          umask 077
+          printf '%s\n' "$KEY_PEM" > "$RUNNER_TEMP/key.pem"
+          printf '%s\n' "$CERT_PEM" > "$RUNNER_TEMP/cert.pem"
+          openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha256
+      - name: Translate, sign, package
+        env:
+          # 소스판 번호는 100부터: 공식 APK로 만든 한글판보다 항상 높은 버전이 되게 합니다.
+          RUN: ${{ github.run_number }}
+        run: |
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" APKTOOL="$RUNNER_TEMP/apktool.jar"
+          export SIGN_KEY="$RUNNER_TEMP/key.pem" SIGN_CERT="$RUNNER_TEMP/cert.pem"
+          export SRC_APKS="$PWD/out/source/apk" KR_REV=$((100 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
+          sh translate.sh
+      - name: Verify package
+        run: |
+          export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
+          python3 tools/verify_package.py out/ccnc-gen5w-KR-src-usb.zip out/source/ccnc.zip "$RUNNER_TEMP/cert.pem"
+      - name: Clean key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccnc-gen5w-KR-src-usb
+          path: out/ccnc-gen5w-KR-src-usb.zip
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
