@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.ccnc.home"
+    android:versionCode="18"
+    android:versionName="1.17">
+
+
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <!-- This head unit's activity manager checks GET_TASKS even in Activity.finish(). -->
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Quick Control: the stock brightness backups in Settings.System, as ccNC Setup writes them -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <!-- ccNC Theme Store: downloads theme packs over Wi-Fi (ThemeStore, StoreCheckReceiver). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <application android:name="dev.ccnc.common.CcncApp"
+        android:label="ccNC Home"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/HomeTheme"
+        android:hardwareAccelerated="true"
+        android:allowBackup="false">
+        <!-- the unit's iAP2 interface (system shared library): needed to start the phone's now-playing feed -->
+        <uses-library android:name="com.tcc.iap2" android:required="false" />
+
+        <provider
+            android:name=".ThemeProvider"
+            android:authorities="dev.ccnc.home.theme"
+            android:exported="true" />
+
+        <service android:name=".VolumeOsdService" android:exported="false" />
+
+        <activity
+            android:name=".HomeActivity"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+            <service android:name=".MediaNotificationBlocker"
+            android:label="ccNC media popups"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <!-- Checks the ccNC Theme Store when the head unit joins Wi-Fi (never installs by itself). -->
+        <receiver android:name=".StoreCheckReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
+            </intent-filter>
+        </receiver>
+        <!-- Default profile and auto-advance on the stock start-up profile screen (StartupProfile). -->
+        <receiver android:name=".StartupProfile" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <!-- soft start: SystemUI makes a new start-up screen on any of these (StartupProfile.again) -->
+                <action android:name="com.hkmc.intent.action.ACTION_ACC_STATUS_CHANGED" />
+                <action android:name="com.mobis.user_profile.intent.action.SHOW_CONSENT" />
+                <action android:name="com.hkmc.intent.action.SYSTEM_POWERON" />
+            </intent-filter>
+        </receiver>
+        <!-- The car's NAV key -> ccNC Navigation, the MEDIA key's source list -> ccNC Media, the MEDIA key on radio -> ccNC Radio (HardKeyReceiver).
+             priority 1000 runs ahead of every stock receiver of these ordered broadcasts (all 0). The MAP key stays stock. -->
+        <receiver android:name=".HardKeyReceiver" android:exported="true">
+            <intent-filter android:priority="1000">
+                <action android:name="com.hkmc.intent.action.NAVI_SHORTCUT" />
+                <action android:name="com.mobis.intent.action.MEDIAGATE_SHORTCUT" />
+            </intent-filter>
+            <!-- The radio bands' shortcuts (MEDIA key with the radio playing): ccNC Radio comes up over the stock screen. -->
+            <intent-filter android:priority="1000">
+                <action android:name="com.hkmc.intent.action.FM1_SHORTCUT" />
+                <action android:name="com.hkmc.intent.action.FM2_SHORTCUT" />
+                <action android:name="com.hkmc.intent.action.AM_SHORTCUT" />
+                <action android:name="com.hkmc.intent.action.RADIO_SHORTCUT" />
+                <action android:name="com.hkmc.intent.action.SXM_SHORTCUT" />
+            </intent-filter>
+        </receiver>
+        <!-- Emulator test of the bottom notice popup (climate, USB debugging, seat memory); ignored unless the build is debuggable (ClimateNotice.Test). -->
+        <receiver android:name=".ClimateNotice$Test" android:exported="true" />
+        <!-- Finishes an uninstall of ccNC for Gen5W after the restart (UninstallCleanup). -->
+        <receiver android:name=".UninstallCleanup" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+    </application>
+</manifest>

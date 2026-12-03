@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.ccnc.profile"
+    android:versionCode="2"
+    android:versionName="1.1">
+
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="com.hkmc.permission.AUTOMOTIVE_STATE" />
+
+    <uses-permission android:name="android.permission.BLUETOOTH"/>
+    <!-- profile photos from a USB stick -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <!-- the start-up chooser is a window on top of the car's own start-up profile screen (StartupChooser) -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <application android:name="dev.ccnc.common.CcncApp"
+        android:label="Profile"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/ProfileTheme"
+        android:hardwareAccelerated="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- The start-up chooser, started by ccNC Home when the unit starts. It checks by itself that the car's
+             start-up screen is waiting and that ccNC's SystemUI step is the one running; otherwise it stops at once. -->
+        <service android:name=".StartupChooser" android:exported="true" />
+        <!-- Photos and ccNC profile settings for the other ccNC apps (read-only; see ProfileProvider). -->
+        <provider
+            android:name=".ProfileProvider"
+            android:authorities="dev.ccnc.profile"
+            android:exported="true" />
+    </application>
+</manifest>
