@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.ccnc.settings"
+    android:versionCode="2"
+    android:versionName="1.1">
+
+    <uses-permission android:name="android.permission.BLUETOOTH" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.GET_TASKS" />
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <uses-permission android:name="com.hkmc.permission.AUTOMOTIVE_STATE" />
+    <!-- Native settings pages (no stock Gen5W screens): -->
+    <!-- General > Time Zone: AlarmManager.setTimeZone (normal permission on this firmware). -->
+    <uses-permission android:name="android.permission.SET_TIME_ZONE" />
+    <!-- General > Language: IActivityManager.updateConfiguration. signature|system|development: effective only after
+         the LivePatch step "pm grant dev.ccnc.settings android.permission.CHANGE_CONFIGURATION"; read-only otherwise. -->
+    <uses-permission android:name="android.permission.CHANGE_CONFIGURATION" />
+    <!-- Data/Network > Bluelink > Modem Information (read only). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <!-- Buttons: com.hkmc.mode.ModeManager custom key / MODE button (normal HKMC permissions). -->
+    <uses-permission android:name="com.hkmc.permission.READ_MODE" />
+    <uses-permission android:name="com.hkmc.permission.WRITE_MODE" />
+
+    <application android:name="dev.ccnc.common.CcncApp"
+        android:label="Settings"
+        android:icon="@drawable/ic_launcher"
+        android:theme="@style/SettingsTheme"
+        android:hardwareAccelerated="true"
+        android:allowBackup="false">
+
+        <activity
+            android:name=".MainActivity"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:excludeFromRecents="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".VehicleSettingsActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".BluetoothActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".WifiActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".SoundActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".GeneralActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".DisplayActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".AppearanceActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+
+        <activity
+            android:name=".DriverAssistActivity"
+            android:exported="true"
+            android:screenOrientation="landscape"
+            android:configChanges="mcc|mnc|orientation|screenSize|keyboardHidden|keyboard|navigation|locale|layoutDirection|uiMode" />
+    </application>
+</manifest>
