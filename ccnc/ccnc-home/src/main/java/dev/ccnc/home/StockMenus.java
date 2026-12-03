@@ -64,6 +64,24 @@ final class StockMenus {
         return menus.contains(key) || (REAR_MAIN.equals(key) && menus.contains(QUIET));
     }
 
+    /**
+     * Apps that Korean firmware carries for every car, with the feature that says this one has the hardware: the
+     * stock home shows them only then (a gasoline Palisade has the EV, hybrid and rear view apps, but none of these).
+     */
+    private static final String[][] FITTED = {
+            {"com.hkmc.daudio.app.ev3", "com.hkmc.hardware.ev"}, {"dev.ccnc.ev", "com.hkmc.hardware.ev"},
+            {"com.hkmc.daudio.app.phev2", "com.hkmc.hardware.phev"}, {"dev.ccnc.phev", "com.hkmc.hardware.phev"},
+            {"com.hkmc.daudio.app.hev2", "com.hkmc.hardware.hev"},
+            {"com.hkmc.av.app.driverwatch", "com.mobis.hardware.driverwatch"},
+    };
+
+    static boolean notFitted(String pkg) {
+        for (String[] f : FITTED) if (f[0].equals(pkg)) {
+            try { return korean() && !feature(f[1]) && !(f[1].endsWith(".ev") && feature(f[1] + "2")); } catch (Throwable t) { return false; }
+        }
+        return false;
+    }
+
     /** The menus this car has, in the stock order. */
     static List<String> available(Context c) {
         List<String> out = new ArrayList<String>();

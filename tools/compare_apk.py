@@ -8,9 +8,12 @@ jar = os.environ["APKTOOL"]
 CHANGED = re.compile(r"""Ldev/ccnc/(
     settings/(MainActivity|api/(Ask|Page|Scontrol|Words)
         |sections/(Vehicle(Fix|Level|Section|SectionUsm)|Button(Section|SectionStock)|General(Section|Stock)|Display(Section|Cluster)
-            |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section))
-    |home/(AppRepo|ChromeViews|Curated|HomeActivity|QuickControl|StockMenus|WelcomePage)
-    |common/(Chrome|QuickCar|Themes|WeatherFeed)
+            |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section|ThemeStorePage))
+    |home/(AppRepo|CardView|ChromeViews|Curated|HardKeyReceiver|HomeActivity|MediaNotificationBlocker|NowPlaying|QuickControl|StockMenus|StoreCheckReceiver|Theme|ThemeStore|WelcomePage)
+    |common/(Art|CarMedia|ChristmasArt|Chrome|NinePatchArt|NowPlayingArt|Popup|QuickCar|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
+    |media/(MainActivity|StockSources|VehicleSource)
+    |climate/ClimateView|navi/(CategoriesActivity|Keyboard|MainActivity|SearchActivity|StockNavi)|phone/(MainActivity|Pic)
+        |profile/MainActivity|radio/(DemoBackend|Favorites|HkmcBackend|MainActivity|Radio|RadioView|Stations)
     |weather/(Feed|MainActivity|WeatherView)
     )(\$\w+)*;""", re.X)
 

@@ -221,6 +221,7 @@ final class CardView extends View {
             // Projection logos are full app icons: draw them a bit larger than line icons.
             int s = (int) (iconSize * (entry.kind == Icons.Kind.PROJECTION ? 1.35f : 0.9f));
             int l = (int) (w / 2 - s / 2f), top = (int) (iconCy - s / 2f);
+            dev.ccnc.common.Tint.icon(entry.appIcon, t.light, t.title);
             entry.appIcon.setBounds(l, top, l + s, top + s);
             if (dim) entry.appIcon.setAlpha(128);
             entry.appIcon.draw(c);
@@ -413,7 +414,7 @@ final class CardView extends View {
         RectF in = new RectF(b);
         in.inset(ln.getStrokeWidth() / 2, ln.getStrokeWidth() / 2);
         // Theme pack card picture: fills the half card, darkened so the name stays readable; no icon over it.
-        android.graphics.Bitmap pic = dev.ccnc.common.Art.card(getContext(), e.key());
+        android.graphics.Bitmap pic = dev.ccnc.common.Art.cardWide(getContext(), e.key());
         if (pic != null) {
             c.save();
             c.translate(0, top);
@@ -432,9 +433,10 @@ final class CardView extends View {
         } else if (e.art != null) {
             RectF d = new RectF(ix, iy, ix + is, iy + is);
             artPaint.setAlpha(255);
-            if (t.light) artPaint.setColorFilter(LIGHT_FILTER); else artPaint.setColorFilter(null);
+            if (t.light && dev.ccnc.common.Palette.ICONS == null) artPaint.setColorFilter(LIGHT_FILTER); else artPaint.setColorFilter(null);
             c.drawBitmap(e.art, null, d, artPaint);
         } else if (e.appIcon != null) {
+            dev.ccnc.common.Tint.icon(e.appIcon, t.light, t.title);
             e.appIcon.setBounds((int) ix, (int) iy, (int) (ix + is), (int) (iy + is));
             e.appIcon.draw(c);
         } else {

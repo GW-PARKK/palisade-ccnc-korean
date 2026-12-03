@@ -79,7 +79,7 @@ final class HkmcBackend implements Radio.Backend {
         }
     };
 
-    HkmcBackend(Context ctx, StationArt art) { this.ctx = ctx; this.art = art; }
+    HkmcBackend(Context ctx, StationArt art) { this.ctx = ctx; this.art = art; Radio.readRange(); }
 
     /** The car's own now-playing feed: the station name when the tuner sends no RDS name (this unit often doesn't). */
     private final android.content.BroadcastReceiver feed = new android.content.BroadcastReceiver() {

@@ -32,6 +32,7 @@ public final class MediaNotificationBlocker extends NotificationListenerService 
             "com.android.btsettings",               // Bluetooth connect OSD
             "com.daudio.av.app.usbmusic",           // USB music
             "com.hkmc.av.app.radiona",              // Radio
+            "com.hkmc.av.app.radioge",              // Radio (Korea)
             "com.hkmc.av.app.mediagate",            // Media
             "com.hkmc.av.app.naturesound",          // Sounds of Nature
             "com.daudio.app.phoneprojection"));     // phone projection connect

@@ -93,6 +93,8 @@ final class ThemeStore {
 
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9_-]{1,31}");
     private static final Pattern ICON = Pattern.compile("[a-z0-9_]{1,40}\\.png");
+    /** A theme's card pictures (theme.json "cards", Art.card): cards/card_01.png ... */
+    private static final Pattern CARD = Pattern.compile("card_[0-9]{2}\\.png");
     private static final Pattern FILE = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
 
     static SharedPreferences prefs(Context c) { return c.getSharedPreferences("store", Context.MODE_PRIVATE); }
@@ -317,7 +319,7 @@ final class ThemeStore {
     private static void unpack(byte[] zip, File stage) throws IOException {
         ZipInputStream z = new ZipInputStream(new java.io.ByteArrayInputStream(zip));
         long total = 0;
-        int icons = 0;
+        int icons = 0, cards = 0;
         ZipEntry e;
         byte[] buf = new byte[16384];
         try {
@@ -328,10 +330,11 @@ final class ThemeStore {
                 long max;
                 if (rel.equals("theme.json")) max = 64 * 1024;
                 else if (rel.startsWith("icons/") && ICON.matcher(rel.substring(6)).matches()) { max = 200 * 1024; icons++; }
+                else if (rel.startsWith("cards/") && CARD.matcher(rel.substring(6)).matches()) { max = 2 * 1024 * 1024; cards++; }
                 else if (FILE.matcher(rel).matches() && (rel.endsWith(".jpg") || rel.endsWith(".jpeg"))) max = 2 * 1024 * 1024;
                 else if (FILE.matcher(rel).matches() && rel.endsWith(".mp4")) max = 30 * 1024 * 1024;
                 else { Log.w(TAG, "skipping " + n); continue; }
-                if (icons > 120) throw new IOException("too many icons");
+                if (icons > 120 || cards > 24) throw new IOException("too many icons");
                 File f = new File(stage, rel);
                 if (!f.getCanonicalPath().startsWith(stage.getCanonicalPath() + File.separator)) throw new IOException("bad path " + n);
                 f.getParentFile().mkdirs();
@@ -420,7 +423,7 @@ final class ThemeStore {
             h.setRequestProperty("User-Agent", "ccNC-Home");
             int code = h.getResponseCode();
             if (code >= 300 && code < 400) {
-                String loc = h.getHeaderField("Location");
+                String loc = h.getHeaderField("location");   // lower case: "Location" is a word the Korean build translates
                 h.disconnect();
                 if (loc == null) throw new IOException("redirect without a location");
                 url = new URL(new URL(url), loc).toString();

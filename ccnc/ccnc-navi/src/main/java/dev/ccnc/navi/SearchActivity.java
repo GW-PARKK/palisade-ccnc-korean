@@ -219,7 +219,7 @@ public final class SearchActivity extends Activity {
             }
             Row s = new Row();
             s.type = STOCK; s.icon = "navi_search";
-            s.title = "Search the map for “" + q + "”";
+            s.title = "지도에서 “" + q + "” 검색";
             s.sub = "Opens Gen5W NAVI Search";
             rows.add(s);
         }
@@ -274,7 +274,7 @@ public final class SearchActivity extends Activity {
             case EMPTY: break;
             default:
                 if (r.place == null) {
-                    Toast.makeText(this, "Hold a place and choose Set as " + (r.type == HOME ? "Home" : "Work"), Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, (r.type == HOME ? "집" : "회사") + " 위치가 설정되지 않았습니다. 장소를 길게 눌러 설정하세요.", Toast.LENGTH_LONG).show();
                     return;
                 }
                 route(r.place);

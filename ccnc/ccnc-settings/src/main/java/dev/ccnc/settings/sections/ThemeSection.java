@@ -54,7 +54,7 @@ public final class ThemeSection extends Section {
         for (dev.ccnc.common.ThemePacks.Pack p : dev.ccnc.common.ThemePacks.all(ctx)) {
             if (!p.fits(ctx)) continue;
             idl.add(p.theme.id);
-            nl.add(p.name + (p.author.length() > 0 ? " \u00b7 by " + p.author : ""));
+            nl.add(p.name + (p.author.length() > 0 ? " \u00b7 " + p.author : ""));
         }
         final String[] ids = idl.toArray(new String[0]), names = nl.toArray(new String[0]);
         c.tab("ccNC Theme", new dev.ccnc.settings.api.Fn.Build() {

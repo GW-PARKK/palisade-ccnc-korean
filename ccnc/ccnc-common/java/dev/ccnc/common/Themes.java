@@ -78,7 +78,12 @@ public final class Themes {
     public static final T DAY = new T("day", "Day (light)", true, new int[]{0xFFDDE4EA, 0xFFEEF2F5, 0xFFE3EAF0, 0xFFCFD8E0},
             0x80FFFFFF, 0x60FFFFFF, 0x30708090, 0xD0FFFFFF, 0xFF5B6873, 0xFFE07A3C, null);
 
-    public static final T[] ALL = {NEBULA, STARFIELD, HYUNDAI, MIDNIGHT, GRAPHITE, OCEAN, SUNSET, FOREST, EMBER, MONO, DAY};
+    /** 한글판: 크리스마스 겨울밤. 배경과 카드 그림은 ChristmasArt가 그린다. */
+    public static final T CHRISTMAS = new T("christmas", "크리스마스 겨울밤", false, new int[]{0xFF070F22, 0xFF0D1A36, 0xFF15284E, 0xFF0B1730},
+            0, 0, 0x66040A18, 0x8C142750, 0xFFB9C8E4, 0xFFF2C46A, ChristmasArt.SKY);
+    static { CHRISTMAS.cards = ChristmasArt.NAME; }
+
+    public static final T[] ALL = {NEBULA, STARFIELD, CHRISTMAS, HYUNDAI, MIDNIGHT, GRAPHITE, OCEAN, SUNSET, FOREST, EMBER, MONO, DAY};
 
     /** Accent colours the owner can pick over any theme; 0 keeps the theme's own. */
     public static final int[] ACCENTS = {0, 0xFF00AAD2, 0xFF4FB3E8, 0xFF4CD08A, 0xFFF2C94C, 0xFFFF9C6B, 0xFFE5484D, 0xFFF472B6, 0xFFA78BFA};

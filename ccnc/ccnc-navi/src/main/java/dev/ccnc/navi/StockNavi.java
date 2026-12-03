@@ -224,6 +224,12 @@ final class StockNavi {
         }
     }
 
+    /** 한글판: 전기차나 플러그인 하이브리드인지. 아니면 충전소 대신 주유소를 앞에 두고 지도 검색으로 찾는다. */
+    static boolean plugIn(Context c) {
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        return pm.hasSystemFeature("com.hkmc.hardware.ev") || pm.hasSystemFeature("com.hkmc.hardware.phev");
+    }
+
     // ---- nearest charging station ----
 
     static void requestCharger(Context c) {
@@ -263,7 +269,7 @@ final class StockNavi {
             String key = k.substring(k.lastIndexOf('.') + 1);
             // Positions under lat=/lon= (scrubbed on export); names and addresses only as lengths.
             if (key.equalsIgnoreCase("LAT") || key.equalsIgnoreCase("LON")) sb.append(key.toLowerCase(Locale.US)).append('=').append(v);
-            else if (v instanceof String && (key.contains("Name") || key.contains("NAME") || key.contains("Address") || key.contains("ADDR")))
+            else if (v instanceof String && (key.toUpperCase(Locale.US).contains("NAME") || key.toUpperCase(Locale.US).contains("ADDR")))
                 sb.append(key).append("=<").append(((String) v).length()).append(" chars>");
             else sb.append(key).append('=').append(v);
             sb.append(' ');

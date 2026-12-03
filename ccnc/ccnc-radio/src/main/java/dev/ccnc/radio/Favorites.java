@@ -29,7 +29,8 @@ import java.util.Set;
 final class Favorites {
     static final int MAX = 40;
     static final String TAG = "ccncRadio";
-    private static final Uri STOCK = Uri.parse("content://com.hkmc.av.app.radiona/presets");
+    /** 북미형과 한국형(radioge) 순정 라디오의 즐겨찾기. 한국형은 번호가 0부터고 band 4가 FM2다. */
+    private static final Uri STOCK = Uri.parse("content://com.hkmc.av.app.radiona/presets"), STOCK_KR = Uri.parse("content://com.hkmc.av.app.radioge/presets");
 
     private final SharedPreferences prefs;
     private final List<Radio.Preset> list = new ArrayList<Radio.Preset>();
@@ -94,11 +95,13 @@ final class Favorites {
         List<Radio.Preset> stock = new ArrayList<Radio.Preset>();
         Cursor q = null;
         try {
-            q = c.getContentResolver().query(STOCK, null, null, null, "preset_no");
+            boolean kr = c.getPackageManager().resolveContentProvider(STOCK_KR.getAuthority(), 0) != null;
+            q = c.getContentResolver().query(kr ? STOCK_KR : STOCK, null, null, null, "preset_no");
             if (q == null) return false;
             int cb = q.getColumnIndex("band"), cf = q.getColumnIndex("frequency"), cn = q.getColumnIndex("rbds_ps_name"), cp = q.getColumnIndex("preset_no");
             while (q.moveToNext()) {
                 int band = q.getInt(cb), no = cp >= 0 ? q.getInt(cp) : 0;
+                if (kr) { no++; if (band == 4) band = Radio.KIND_FM; }
                 int raw;
                 try { raw = Integer.parseInt(q.getString(cf).trim()); } catch (Throwable t) { continue; }
                 if (no < 1 || no > MAX || raw <= 0) continue;

@@ -128,7 +128,11 @@ final class WeatherView extends View {
         // Status-bar tab bar: Forecast | Today
         txt(c, "Forecast", 560, 47, 400, 32, forecastTab ? white() : dim(), Fonts.SEMIBOLD, Paint.Align.CENTER);
         txt(c, "Today", 960, 47, 400, 32, forecastTab ? dim() : white(), Fonts.SEMIBOLD, Paint.Align.CENTER);
-        if (data == null) return;
+        if (data == null) {                                           // 한글판: 아직 차에서 날씨를 받지 못했을 때
+            txt(c, "날씨 정보를 기다리고 있습니다.", 260, 320, 1400, 36, white(), Fonts.SEMIBOLD, Paint.Align.CENTER);
+            txt(c, "블루링크가 연결되면 표시됩니다.", 260, 374, 1400, 28, dim(), Fonts.REGULAR, Paint.Align.CENTER);
+            return;
+        }
 
         // Location row
         img(c, Art.weather(getContext(), "we_ic_current"), 36, 106, 32, 32);

@@ -34,9 +34,8 @@ public final class StartupScreen {
     static final String RECORD = "/data/ccnc/livepatch/consent.md5";
     static final String SYSTEMUI = "/system/priv-app/SystemUI.odex";
     /** The stock agreement (CEEV.CAN 250818, English), used when SystemUI's own text can't be read. */
-    static final String AGREEMENT = "Drive safely and obey traffic rules.\nWatching this screen while the vehicle is in motion can lead to"
-            + " a serious accident. Make selections only while stopped. Some map data may be incorrect. Please read the safety"
-            + " instructions in the Navigation Manual.";
+    static final String AGREEMENT = "교통 법규를 지키며 안전하게 운전하세요.\n주행 중에 화면을 보면 큰 사고로 이어질 수 있으니"
+            + " 조작은 차를 세운 뒤에 하세요. 지도 정보는 실제 도로와 다를 수 있습니다. 자세한 안전 안내는 내비게이션 설명서를 참고하세요.";
 
     public static String prop(String key) {
         try {

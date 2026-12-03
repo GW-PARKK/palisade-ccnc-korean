@@ -151,8 +151,29 @@ public final class CarMedia {
         return matches(cachedMode, action);
     }
 
+    /** The stock sources ccNC has no screen for (Korean units): their now-playing feed and their ModeConstants.ModeType. */
+    public static final String[] STOCK_FEEDS = {"com.hkmc.video.dmb.widgetupdate", "com.hkmc.video.usb.widgetupdate",
+            "com.hkmc.genie_music.widgetupdate", "com.hkmc.melon_music.widgetupdate", "com.hkmc.nature_sound.widgetupdate"};
+    private static final int[] STOCK_MODES = {0x16, 0x32, 0x83, 0x84, 0x81};
+
+    /** The mode of one of {@link #STOCK_FEEDS}, or 0. */
+    public static int stockMode(String action) {
+        for (int i = 0; i < STOCK_FEEDS.length; i++) if (STOCK_FEEDS[i].equals(action)) return STOCK_MODES[i];
+        return 0;
+    }
+
+    /** DMB and Sounds of Nature name their title differently: put under "filename", as the other feeds have it. */
+    public static void stockTitle(Intent i) {
+        if (stockMode(i.getAction()) == 0 || i.hasExtra("filename")) return;
+        String t = i.getStringExtra(i.hasExtra("title") ? "title" : "mb_channel_name");
+        if (t != null) i.putExtra("filename", t);
+    }
+
     private static boolean matches(int m, String action) {
         if (m < 0) return true;
+        int stock = stockMode(action);
+        if (stock != 0) return m == stock;
+        for (int s : STOCK_MODES) if (m == s) return false;   // one of those plays: no other feed counts
         boolean radioFeed = action.equals("com.hkmc.radio.widgetupdate"), sxmFeed = action.contains("sxmradio"),
                 btFeed = action.contains("btaudio");
         if (isRadioMode(m)) return radioFeed;

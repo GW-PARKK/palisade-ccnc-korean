@@ -91,7 +91,22 @@ public final class MainActivity extends Activity implements Host {
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
         root.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        col.addView(topBar());
+        body = new FrameLayout(this);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, BODY_H);
+        bl.topMargin = Math.max(0, TOP - Palette.px(this, 56));
+        col.addView(body, bl);
+        setContentView(root);
+        showGate();
+
+        // adb: am start -n dev.ccnc.settings/.MainActivity --es open General [--ei tab 0]
+        if (getIntent().getBooleanExtra("preview_ambient", false)) { previewAmbient(); return; }
+        handleOpen(getIntent());
+    }
+
+    private View topBar() {
         LinearLayout bar = Chrome.topBar(this, setupTitle);
+        titleView = null;
         for (int i = 0; i < bar.getChildCount(); i++) if (bar.getChildAt(i) instanceof TextView) { titleView = (TextView) bar.getChildAt(i); break; }
         crumb = new LinearLayout(this);
         crumb.setGravity(Gravity.CENTER_VERTICAL);
@@ -111,17 +126,7 @@ public final class MainActivity extends Activity implements Host {
             dl.gravity = Gravity.CENTER_VERTICAL;
             bar.addView(demo, dl);
         }
-        col.addView(bar);
-        body = new FrameLayout(this);
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, BODY_H);
-        bl.topMargin = Math.max(0, TOP - Palette.px(this, 56));
-        col.addView(body, bl);
-        setContentView(root);
-        showGate();
-
-        // adb: am start -n dev.ccnc.settings/.MainActivity --es open General [--ei tab 0]
-        if (getIntent().getBooleanExtra("preview_ambient", false)) { previewAmbient(); return; }
-        handleOpen(getIntent());
+        return bar;
     }
 
     /** singleTask: a second start (e.g. from one of the legacy ccNC pages) lands here. */
@@ -237,23 +242,30 @@ public final class MainActivity extends Activity implements Host {
     /** SETUP.Gate card: set_bg_black + co_bg_list_grid n/p, name at (30,30) 232 wide, icon 80x80 bottom-right (15). */
     private View card(final Entry e) {
         FrameLayout c = new FrameLayout(this);
-        Drawable black = Skin.nine(this, "set_bg_black");
-        if (black != null) c.setBackground(black);
-        View grid = new View(this);
-        grid.setBackground(Skin.bg(this, "co_bg_list_grid", false));
-        grid.setDuplicateParentStateEnabled(true);
-        c.addView(grid, new FrameLayout.LayoutParams(-1, -1));
-        // The cards stay ccNC's dark tiles (with their coloured icons) in every theme, so the name stays light.
-        TextView t = Skin.text(this, e.label, 32, Skin.TEXT, true, 40, 4);
-        if (lines(t, e.label, 232) > 3) t = Skin.text(this, e.label, 26, Skin.TEXT, true, 30, 4);
+        // ccNC's dark tiles belong to its own two themes; in any other one the cards take the theme's card colour.
+        if (dev.ccnc.common.Tint.stock()) {
+            Drawable black = Skin.nine(this, "set_bg_black");
+            if (black != null) c.setBackground(black);
+            View grid = new View(this);
+            grid.setBackground(Skin.bg(this, "co_bg_list_grid", false));
+            grid.setDuplicateParentStateEnabled(true);
+            c.addView(grid, new FrameLayout.LayoutParams(-1, -1));
+        } else c.setBackground(dev.ccnc.common.Tint.card(18));
+        TextView t = Skin.text(this, e.label, 32, Skin.fg(), true, 40, 4);
+        if (lines(t, e.label, 232) > 3) t = Skin.text(this, e.label, 26, Skin.fg(), true, 30, 4);
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(232, -2);
         tl.leftMargin = 30; tl.topMargin = 30;
         c.addView(t, tl);
-        Bitmap ic = e.icon != null ? Skin.bmp(this, e.icon) : null;
+        Bitmap ic = Art.packIcon(this, packIcon(e.icon));   // a theme pack brings its own Setup icons
+        boolean own = ic != null;
+        if (ic == null) ic = e.icon != null ? Skin.bmp(this, e.icon) : null;
         if (ic == null) ic = Art.icon(this, "launcher".equals(e.special) ? "general" : "nemesis".equals(e.special) ? "customization_frs" : null);
         if (ic != null) {
             ImageView iv = new ImageView(this);
             iv.setImageBitmap(ic);
+            // ccNC's icons are pale lines for a dark card: darker on a light one (as Home does).
+            if (Palette.LIGHT && !own && (e.icon != null || Palette.ICONS == null)) iv.setColorFilter(new android.graphics.ColorMatrixColorFilter(new float[]{
+                    0.5f, 0, 0, 0, 0,  0, 0.5f, 0, 0, 0,  0, 0, 0.5f, 0, 0,  0, 0, 0, 1, 0}));
             iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
             FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(80, 80, Gravity.RIGHT | Gravity.BOTTOM);
             il.rightMargin = 15; il.bottomMargin = 15;
@@ -264,6 +276,13 @@ public final class MainActivity extends Activity implements Host {
             @Override public void onClick(View v) { openEntry(e, true); }
         });
         return c;
+    }
+
+    /** Setup art name -> the theme packs' icon name ("set_ic_menu_sound" -> "set_sound"). */
+    private static String packIcon(String art) {
+        if (art == null || !art.startsWith("set_ic_menu_")) return null;
+        String n = art.substring(12);
+        return "set_" + (n.equals("bt") ? "bluetooth" : n.equals("electric_vehicle") ? "ev" : n.equals("navigation") ? "navi" : n);
     }
 
     private static int lines(TextView t, String s, int w) {
@@ -515,7 +534,30 @@ public final class MainActivity extends Activity implements Host {
 
     /** The shared ccNC theme changed: redraw everything with the new palette. */
     public void themeChanged() {
-        renderPage(false);
+        // The top bar and the menus on the left were made with the old text colours: make them again, in the same place.
+        android.view.ViewGroup col = (android.view.ViewGroup) body.getParent();
+        android.view.ViewGroup.LayoutParams blp = col.getChildAt(0).getLayoutParams();
+        col.removeViewAt(0);
+        col.addView(topBar(), 0, blp);
+        if (cat == null || list == null) showGate();
+        else {
+            final int t = tab, y = listScroll.getScrollY(), my = ((View) tabList.getParent()).getScrollY();
+            List<String> names = new ArrayList<String>(depthNames);
+            List<Fn.Build> pages = new ArrayList<Fn.Build>(depthPages);
+            show(cur, cat, false);
+            tab = t;
+            depthNames.addAll(names); depthPages.addAll(pages);
+            updateCrumb();
+            for (int k = 0; k < tabList.getChildCount(); k++) markTab(tabList.getChildAt(k), k == tab);
+            renderPage(false);
+            final View menus = (View) tabList.getParent();
+            final Skin.Scroll ls = listScroll;
+            // After the tap that changed the theme has redrawn the list (that scrolls to the top: the new list isn't laid out yet).
+            ls.post(new Runnable() { @Override public void run() {
+                menus.scrollTo(0, my);
+                ls.post(new Runnable() { @Override public void run() { ls.scrollTo(0, y); } });
+            } });
+        }
         invalidateAll(getWindow().getDecorView());
     }
 

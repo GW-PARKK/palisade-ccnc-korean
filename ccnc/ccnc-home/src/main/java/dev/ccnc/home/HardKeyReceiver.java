@@ -64,7 +64,8 @@ public final class HardKeyReceiver extends BroadcastReceiver {
         }
     }
 
-    static final String RADIO_PKG = "dev.ccnc.radio", STOCK_RADIO_PKG = "com.hkmc.av.app.radiona";
+    static final String RADIO_PKG = "dev.ccnc.radio", STOCK_RADIO_PKG = "com.hkmc.av.app.radiona",
+            STOCK_RADIO_KR = "com.hkmc.av.app.radioge";
     static final String X_RUNNING = "com.hkmc.mode.EXTRA_RUNNING_STATE";
 
     /**
@@ -83,7 +84,7 @@ public final class HardKeyReceiver extends BroadcastReceiver {
         final long until = android.os.SystemClock.uptimeMillis() + 2000;
         h.post(new Runnable() { @Override public void run() {
             String top = top(app);
-            if (STOCK_RADIO_PKG.equals(top) || android.os.SystemClock.uptimeMillis() > until) {
+            if (STOCK_RADIO_PKG.equals(top) || STOCK_RADIO_KR.equals(top) || android.os.SystemClock.uptimeMillis() > until) {
                 try {
                     app.startActivity(new Intent(HARD_KEY).setComponent(new ComponentName(RADIO_PKG, RADIO_PKG + ".MainActivity"))
                             .putExtra("key", why).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));

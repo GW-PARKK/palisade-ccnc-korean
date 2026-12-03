@@ -31,6 +31,7 @@ import dev.ccnc.common.Art;
 import dev.ccnc.common.Bg;
 import dev.ccnc.common.Fonts;
 import dev.ccnc.common.Palette;
+import dev.ccnc.common.Tint;
 
 /**
  * ccNC Media: media home (now-playing card + one thumbnail per source) and the now-playing
@@ -64,6 +65,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
         dev.ccnc.common.Themes.apply(this);
         boolean car = false;
         try { Class.forName("com.hkmc.mode.ModeManager"); car = true; } catch (Throwable t) { }
+        sources = StockSources.list(this, SOURCES, car);
         active = car ? new VehicleSource(this) : new DemoSource();
         now.title = null; now.artist = null; now.album = null; now.durationMs = 0; now.positionMs = 0; now.playing = false;
 
@@ -127,6 +129,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
     private void openNowPlaying() {
         if ("Radio".equals(current) && openCcncRadio()) return;
         if (SXM.equals(current)) { launchSource(sxmSource()); return; }
+        if (StockSources.is(cur())) { launchSource(cur()); return; }
         showPlayer(true);
     }
 
@@ -149,6 +152,11 @@ public final class MainActivity extends Activity implements Media.Source.Listene
                     Toast.makeText(MainActivity.this, "SiriusXM isn't available right now", Toast.LENGTH_SHORT).show();
                 } });
             } }, "ccncSxm").start();
+            return;
+        }
+        if (StockSources.is(src)) {
+            String why = StockSources.open(this, src);
+            if (why != null) Toast.makeText(this, why, Toast.LENGTH_SHORT).show();
             return;
         }
         // Bluetooth Audio's screen isn't exported: the mode manager opens it, as the stock media list does.
@@ -174,6 +182,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
     private Bitmap asset(String n) {
         Bitmap b = bmp.get(n);
         if (b != null) return b;
+        if (n.startsWith("*")) { b = StockSources.icon(this, n); bmp.put(n, b); return b; }
         try {
             InputStream in = getAssets().open("ccnc/media/" + n);
             b = BitmapFactory.decodeStream(in);
@@ -232,6 +241,13 @@ public final class MainActivity extends Activity implements Media.Source.Listene
 
     /** Art (or default) cropped to square dst, dimmed, corner-masked, stroked, with the source icon over it. */
     private void thumb(Canvas cv, float x, float y, float sz, Bitmap art, String icon, int cornerC) {
+        if (art == null && !Tint.stock()) { // no cover: ccNC's dark aurora picture only suits its own themes
+            tile(cv, x, y, sz, sz, 30);
+            Bitmap ic = icon(icon);
+            float is = sz < 192 ? sz * 0.66f : 148;
+            if (ic != null) cv.drawBitmap(ic, null, new RectF(x + (sz - is) / 2, y + (sz - is) / 2, x + (sz + is) / 2, y + (sz + is) / 2), p);
+            return;
+        }
         Bitmap art0 = art != null ? art : asset("me_bg_default_01.png");
         cv.saveLayer(x, y, x + sz, y + sz, null, Canvas.ALL_SAVE_FLAG);
         if (art0 != null) {
@@ -249,7 +265,20 @@ public final class MainActivity extends Activity implements Media.Source.Listene
         cv.restore();
         slice(cv, asset("me_bg_home_thumbnail_stroke.9.png"), x, y, sz, sz, cornerC, p);
         Bitmap ic = icon == null ? null : asset(icon);
-        if (ic != null) cv.drawBitmap(ic, null, new RectF(x + (sz - 148) / 2, y + (sz - 148) / 2, x + (sz + 148) / 2, y + (sz + 148) / 2), p);
+        float is = sz < 192 ? sz * 0.66f : 148;   // small tiles (two rows)
+        if (ic != null) cv.drawBitmap(ic, null, new RectF(x + (sz - is) / 2, y + (sz - is) / 2, x + (sz + is) / 2, y + (sz + is) / 2), p);
+    }
+
+    /** A card in the theme's own colours. */
+    private void tile(Canvas cv, float x, float y, float w, float h, float r) {
+        android.graphics.drawable.Drawable d = Tint.plain(r);
+        d.setBounds((int) x, (int) y, (int) (x + w), (int) (y + h));
+        d.draw(cv);
+    }
+
+    /** A source's icon on a theme card: ccNC's line art for every source (theme packs only have a few), dark on light themes. */
+    private Bitmap icon(String n) {
+        return n == null ? Art.ink(Art.icon(this, "media")) : inkAsset(n); // null: nothing playing yet
     }
 
     private String[] cur() {
@@ -260,7 +289,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
     // ---- media home ----
 
     private final class Home extends View {
-        private final RectF[] hit = new RectF[SOURCES.length + 2];
+        private final RectF[] hit = new RectF[12];
         private int down = -2;
         Home(Context c) { super(c); }
 
@@ -271,15 +300,16 @@ public final class MainActivity extends Activity implements Media.Source.Listene
             float cx = 44, cw = 584;
             hit[0] = new RectF(cx, top, cx + cw, top + ch);
             android.graphics.drawable.Drawable cardBg = dev.ccnc.common.NinePatchArt.patch(getContext(), "me_bg_home_thumbnail_bg.9");
-            if (cardBg != null) { cardBg.setBounds((int) cx, (int) top, (int) (cx + cw), (int) (top + ch)); cardBg.draw(cv); }
+            if (!Tint.stock()) tile(cv, cx, top, cw, ch, 24);
+            else if (cardBg != null) { cardBg.setBounds((int) cx, (int) top, (int) (cx + cw), (int) (top + ch)); cardBg.draw(cv); }
             String[] cs = cur();
             boolean valid = now.valid && has(now.title);
             thumb(cv, cx + 50, top + 44, 192, valid ? now.art : null, cs == null ? null : cs[3], 30);
             String title = valid ? now.title : (cs == null ? null : cs[0]);
-            text(cv, title, cx + 50, top + 310, 484, 50, Fonts.REGULAR, 0xFFFFFFFF);
+            text(cv, title, cx + 50, top + 310, 484, 50, Fonts.REGULAR, ink(0xFFFFFFFF, Palette.TEXT));
             if (valid) {
-                text(cv, now.artist, cx + 50, top + 360, 484, 32, Fonts.REGULAR, 0xFFFFFFFF);
-                text(cv, now.album, cx + 50, top + 402, 484, 32, Fonts.REGULAR, 0xFFFFFFFF);
+                text(cv, now.artist, cx + 50, top + 360, 484, 32, Fonts.REGULAR, ink(0xFFFFFFFF, Palette.TEXT));
+                text(cv, now.album, cx + 50, top + 402, 484, 32, Fonts.REGULAR, ink(0xFFFFFFFF, Palette.TEXT));
             }
             if (down == 0) { Paint d = new Paint(); d.setColor(0x26FFFFFF); cv.drawRoundRect(hit[0], 30, 30, d); }
             // one tile per source
@@ -288,6 +318,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
             // 272 wide as on ccNC; narrower when a fifth source (SiriusXM) has to fit before the screen's edge
             float tw = Math.min(272f, (1876f - x - (n - 1) * 40f) / n);
             for (int i = n + 1; i < hit.length; i++) hit[i] = null;
+            if (n > 5) { grid(cv, x, top, ch, n); return; }
             for (int i = 0; i < n; i++) {
                 String[] s = sources[i];
                 Media.State k = known.get(s[0]);
@@ -300,6 +331,25 @@ public final class MainActivity extends Activity implements Media.Source.Listene
                 }
                 if (down == i + 1) { Paint d = new Paint(); d.setColor(0x26FFFFFF); cv.drawRoundRect(new RectF(x, top, x + tw, top + tw), 30, 30, d); }
                 x += tw + 40;
+            }
+        }
+
+        /** More sources than fit in one row (Korean units): two rows of smaller tiles, the name under each. */
+        private void grid(Canvas cv, float x0, float top, float ch, int n) {
+            int cols = (n + 1) / 2;
+            float gap = 28f, rowH = (ch - gap) / 2f, sz = rowH - 46f, cw = (1876f - x0 - (cols - 1) * gap) / cols;
+            for (int i = 0; i < n; i++) {
+                String[] s = sources[i];
+                Media.State k = known.get(s[0]);
+                float x = x0 + (i % cols) * (cw + gap), y = top + (i / cols) * (rowH + gap), tx = x + (cw - sz) / 2f;
+                hit[i + 1] = new RectF(x, y, x + cw, y + rowH);
+                thumb(cv, tx, y, sz, k == null ? null : k.art, s[3], 30);
+                p.setTypeface(Fonts.get(getContext(), Fonts.SEMIBOLD));
+                p.setTextSize(27);
+                float w = Math.min(cw, p.measureText(s[0]));
+                text(cv, s[0], x + (cw - w) / 2f, y + sz + 37, cw + 1, 27, Fonts.SEMIBOLD,
+                        s[0].equals(current) ? Palette.ACCENT : ink(0xFFFFFFFF, Palette.TEXT));
+                if (down == i + 1) { Paint d = new Paint(); d.setColor(0x26FFFFFF); cv.drawRoundRect(new RectF(tx, y, tx + sz, y + sz), 30, 30, d); }
             }
         }
 
@@ -335,6 +385,13 @@ public final class MainActivity extends Activity implements Media.Source.Listene
             // art 472 at right
             float ax = W - 35 - 560 + 44, ay = Math.max(20, H - 551);
             Bitmap art = valid && now.art != null ? now.art : asset("me_bg_default_472.png");
+            boolean plain = (!valid || now.art == null) && !Tint.stock();
+            if (plain) {
+                tile(cv, ax, ay, 472, 472, 30);
+                Bitmap ic = icon(cur() == null ? null : cur()[3]);
+                if (ic != null) cv.drawBitmap(ic, null, new RectF(ax + 136, ay + 136, ax + 336, ay + 336), p);
+                art = null;
+            }
             cv.saveLayer(ax, ay, ax + 472, ay + 472, null, Canvas.ALL_SAVE_FLAG);
             if (art != null) {
                 int m = Math.min(art.getWidth(), art.getHeight());
@@ -346,7 +403,7 @@ public final class MainActivity extends Activity implements Media.Source.Listene
             // DST_OUT removes them. DST_IN kept only the corners, so the cover showed as a black square.
             out.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.DST_OUT));
             Bitmap mk = asset("me_bg_nowplaying_mask.png");
-            if (mk != null) cv.drawBitmap(mk, null, new RectF(ax, ay, ax + 472, ay + 472), out);
+            if (mk != null && !plain) cv.drawBitmap(mk, null, new RectF(ax, ay, ax + 472, ay + 472), out);
             cv.restore();
             // song info
             String[] cs = cur();

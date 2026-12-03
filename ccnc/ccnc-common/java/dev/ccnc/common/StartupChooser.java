@@ -477,7 +477,7 @@ public final class StartupChooser {
             } else if (state == COUNTING) {
                 long left = secs * 1000L - (now - countFrom);
                 if (left <= 0) ask(chosen, false);
-                else say("Continuing as " + names[chosen] + " in " + ((left + 999) / 1000) + "s. Tap a profile to choose.");
+                else say(((left + 999) / 1000) + "초 뒤 " + names[chosen] + " 프로필로 시작합니다. 다른 프로필을 쓰려면 누르세요.");
             } else if (state == ASKED) {
                 if (now - askedAt > (chosen != start ? ANSWER_SWITCH_MS : ANSWER_MS)) { leave("the car didn't continue: its own screen takes over"); return; }
             }
@@ -499,7 +499,7 @@ public final class StartupChooser {
         if (!preview && !StartupScreen.askContinue(ctx)) { leave("ccNC's SystemUI step isn't active"); return; }
         askedAt = SystemClock.uptimeMillis();
         state = ASKED;
-        say(locked[id] ? "Enter " + names[id] + "'s password on the screen that opens" : "Continuing as " + names[id] + "…");
+        say(locked[id] ? "열리는 화면에서 " + names[id] + "의 비밀번호를 입력하세요." : names[id] + " 프로필로 시작합니다…");
         Log.i(TAG, "asked the car to continue as profile " + id + (tapped ? " (tap)" : " (countdown)"));
     }
 

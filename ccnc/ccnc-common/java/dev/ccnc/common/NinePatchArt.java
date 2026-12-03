@@ -23,7 +23,13 @@ public final class NinePatchArt {
 
     private static final Map<String, Bitmap> bmp = new HashMap<String, Bitmap>();
 
+    /** ccNC's art; the shared widgets (check, radio, slider, tab marks) follow the theme's accent colour. */
     public static synchronized Bitmap bitmap(Context c, String name) {
+        Bitmap b = raw(c, name);
+        return b != null && (name.startsWith("bco_") || name.startsWith("co_")) ? Tint.accent(b) : b;
+    }
+
+    private static Bitmap raw(Context c, String name) {
         Bitmap b = bmp.get(name);
         if (b != null) return b;
         InputStream in = null;

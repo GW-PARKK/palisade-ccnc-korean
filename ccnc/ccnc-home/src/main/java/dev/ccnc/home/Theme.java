@@ -44,6 +44,12 @@ final class Theme {
 
     private Theme with(String wallpaper) { this.wallpaper = wallpaper; return this; }
 
+    /** 한글판: 크리스마스 겨울밤(dev.ccnc.common.ChristmasArt). */
+    static final Theme CHRISTMAS = new Theme("christmas", "크리스마스 겨울밤", false,
+            new int[]{0xFF070F22, 0xFF0D1A36, 0xFF15284E, 0xFF0B1730}, 0, 0, 0x66040A18,
+            0x8C1C3364, 0x9C0E1C3C, 0x10FFFFFF, 0x4DB4CCFF, 0x26FFFFFF,
+            0xFFFFFFFF, 0xFFB9C8E4, 0xFFF2C46A, 0xFFFFFFFF, 0xA6FFFFFF, 0xFFFFFFFF, 0x66FFFFFF).with(dev.ccnc.common.ChristmasArt.NAME);
+
     static final Theme HYUNDAI = new Theme("hyundai", "Hyundai Blue", false,
             new int[]{0xFF0A1220, 0xFF0F1D33, 0xFF142846, 0xFF0A1220}, 0x40285AA0, 0x2018408A, 0x80040A14,
             0x70213A5C, 0x70162844, 0x16FFFFFF, 0x2AFFFFFF, 0x26FFFFFF,
@@ -92,7 +98,7 @@ final class Theme {
     /** Pseudo-theme: Day from 07:00 to 19:00, ccNC Nebula otherwise. */
     static final String AUTO = "auto";
 
-    static final Theme[] ALL = {NEBULA, STARFIELD, HYUNDAI, MIDNIGHT, GRAPHITE, OCEAN, SUNSET, FOREST, EMBER, MONO, DAY};
+    static final Theme[] ALL = {NEBULA, STARFIELD, CHRISTMAS, HYUNDAI, MIDNIGHT, GRAPHITE, OCEAN, SUNSET, FOREST, EMBER, MONO, DAY};
 
     static Theme current = NEBULA;
 

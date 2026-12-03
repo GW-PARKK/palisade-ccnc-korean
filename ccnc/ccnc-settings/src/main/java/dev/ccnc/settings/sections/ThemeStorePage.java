@@ -46,8 +46,8 @@ final class ThemeStorePage {
                 fetched = c.getLong(0); refreshing = c.getInt(1) != 0; error = c.getString(2); fresh = c.getInt(3); updates = c.getInt(4);
             }
         } catch (Throwable t) {
-            p.heading("Theme Store");
-            p.value("Needs a newer ccNC Home", null, null);
+            p.heading("테마 스토어");
+            p.value("ccNC 홈을 새 버전으로 바꿔야 합니다", null, null);
             return;
         } finally { if (c != null) c.close(); }
         if (fetched == 0 && !refreshing && !askedOnce) { askedOnce = true; call(ctx, "store_refresh", null); refreshing = true; }
@@ -56,13 +56,13 @@ final class ThemeStorePage {
         boolean busy = refreshing;
         for (Theme t : list) if (t.state != null && !t.state.startsWith("error")) busy = true;
 
-        p.heading("ccNC Theme Store");
-        final String status = refreshing ? "Checking for themes\u2026"
-                : error != null ? "Couldn't reach the store: " + error
-                : fetched == 0 ? "Connect to Wi-Fi, then check for themes"
-                : (fresh + updates == 0 ? "Everything is up to date" : (fresh > 0 ? fresh + " new" : "") + (fresh > 0 && updates > 0 ? " \u00b7 " : "")
-                   + (updates > 0 ? updates + " update" + (updates == 1 ? "" : "s") : ""));
-        p.value("Check for themes", new Fn.Str() { @Override public String get() { return status; } }, new Fn.Act() {
+        p.heading("ccNC 테마 스토어");
+        final String status = refreshing ? "테마 확인 중\u2026"
+                : error != null ? "스토어에 연결하지 못했습니다: " + error
+                : fetched == 0 ? "Wi-Fi에 연결한 뒤 테마를 확인하십시오"
+                : (fresh + updates == 0 ? "모두 최신입니다" : (fresh > 0 ? "새 테마 " + fresh + "개" : "") + (fresh > 0 && updates > 0 ? " \u00b7 " : "")
+                   + (updates > 0 ? "업데이트 " + updates + "개" : ""));
+        p.value("테마 확인", new Fn.Str() { @Override public String get() { return status; } }, new Fn.Act() {
             @Override public void run(Host h) { call(ctx, "store_refresh", null); poll(h, 600); }
         });
         String brand = dev.ccnc.common.Fonts.brand(ctx);
@@ -76,37 +76,37 @@ final class ThemeStorePage {
     }
 
     private static String line(Theme t) {
-        if (t.state != null) return t.state.startsWith("error") ? "Couldn't install: " + t.state.substring(7) : cap(t.state) + "\u2026";
-        if (t.installed == null) return "by " + t.author + (t.github != null && t.github.length() > 0 ? " (@" + t.github + ")" : "") + " \u00b7 " + mb(t.size);
-        if (newer(t.version, t.installed)) return "Update available: " + t.installed + " \u2192 " + t.version;
-        return "Installed \u00b7 " + t.version;
+        if (t.state != null) return t.state.startsWith("error") ? "설치하지 못했습니다: " + t.state.substring(7) : state(t.state);
+        if (t.installed == null) return t.author + (t.github != null && t.github.length() > 0 ? " (@" + t.github + ")" : "") + " \u00b7 " + mb(t.size);
+        if (newer(t.version, t.installed)) return "업데이트 있음: " + t.installed + " \u2192 " + t.version;
+        return "설치됨 \u00b7 " + t.version;
     }
 
     private static void detail(final Context ctx, Page q, final String id) {
         Theme t = null;
         for (Theme x : themes(ctx)) if (x.id.equals(id)) t = x;
-        if (t == null) { q.value("This theme is no longer in the store", null, null); return; }
+        if (t == null) { q.value("스토어에서 사라진 테마입니다", null, null); return; }
         final Theme th = t;
         Bitmap prev = preview(ctx, id);
         if (prev != null) q.guideImage(rounded(prev)); // on the right, beside the details
         q.value(th.name, new Fn.Str() { @Override public String get() { return th.description; } }, null);
-        q.value("Author", new Fn.Str() { @Override public String get() {
+        q.value("만든 사람", new Fn.Str() { @Override public String get() {
             return th.github == null || th.github.length() == 0 ? th.author : th.author + " (@" + th.github + ")"; } }, null);
-        q.value("Version", new Fn.Str() { @Override public String get() {
-            return th.installed == null ? th.version : th.installed.equals(th.version) ? th.version + " (installed)" : th.installed + " installed, " + th.version + " available"; } }, null);
-        q.value("Download size", new Fn.Str() { @Override public String get() { return mb(th.size); } }, null);
+        q.value("버전", new Fn.Str() { @Override public String get() {
+            return th.installed == null ? th.version : th.installed.equals(th.version) ? th.version + " (설치됨)" : th.installed + " 설치됨, 새 버전 " + th.version; } }, null);
+        q.value("내려받는 크기", new Fn.Str() { @Override public String get() { return mb(th.size); } }, null);
         if (th.state != null) {
-            q.value(th.state.startsWith("error") ? "Couldn't install" : cap(th.state) + "\u2026",
+            q.value(th.state.startsWith("error") ? "설치하지 못했습니다" : state(th.state),
                     new Fn.Str() { @Override public String get() { return th.state.startsWith("error") ? th.state.substring(7) : null; } }, null);
             if (!th.state.startsWith("error")) { poll(q.host(), 500); return; }
         }
         if (th.installed == null || newer(th.version, th.installed)) {
-            q.button(th.installed == null ? "Install" : "Update", new Fn.Act() {
+            q.button(th.installed == null ? "설치" : "업데이트", new Fn.Act() {
                 @Override public void run(Host h) { call(ctx, "store_install", id); poll(h, 300); }
             });
         }
         if (th.installed != null) {
-            q.button("Use this theme", new Fn.Act() {
+            q.button("이 테마 사용", new Fn.Act() {
                 @Override public void run(Host h) {
                     try {
                         ContentValues v = new ContentValues();
@@ -118,7 +118,7 @@ final class ThemeStorePage {
                     h.refresh();
                 }
             });
-            q.button("Remove", new Fn.Act() {
+            q.button("삭제", new Fn.Act() {
                 @Override public void run(Host h) { call(ctx, "store_remove", id); poll(h, 400); }
             });
         }
@@ -184,7 +184,10 @@ final class ThemeStorePage {
 
     private static int num(String s) { try { return Integer.parseInt(s.trim()); } catch (Throwable t) { return 0; } }
 
-    private static String cap(String s) { return s.length() == 0 ? s : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+    /** ccNC Home's install state: "waiting", "downloading 40%", "installing". */
+    private static String state(String s) {
+        return s.startsWith("downloading") ? "내려받는 중" + s.substring(11) : s.startsWith("installing") ? "설치 중\u2026" : "기다리는 중\u2026";
+    }
 
     private static String mb(long b) { return String.format(java.util.Locale.US, "%.1f MB", b / 1048576.0); }
 }

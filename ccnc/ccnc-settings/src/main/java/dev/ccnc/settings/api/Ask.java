@@ -61,7 +61,7 @@ public final class Ask {
             LinearLayout box = new LinearLayout(a);
             box.setOrientation(LinearLayout.VERTICAL);
             GradientDrawable bg = new GradientDrawable();
-            bg.setColor(Palette.LIGHT ? 0xFAF4F7FA : 0xFA17212C);   // light themes: a light panel for the dark ink
+            bg.setColor(dev.ccnc.common.Tint.panel(0xFA17212C, 0xFAF4F7FA));   // light themes: a light panel for the dark ink
             bg.setCornerRadius(24 * dp);
             bg.setStroke(Math.max(1, (int) dp), Palette.BORDER);
             box.setBackgroundDrawable(bg);

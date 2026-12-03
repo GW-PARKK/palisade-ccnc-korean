@@ -300,11 +300,12 @@ final class WelcomePage extends View {
             tmp.set(cx - icon / 2f, cy - icon / 2f, cx + icon / 2f, cy + icon / 2f);
             c.drawBitmap(appArt[i], null, tmp, bmp);
         } else if (appIcon[i] != null) {
+            dev.ccnc.common.Tint.icon(appIcon[i], Theme.current.light, Theme.current.title);
             appIcon[i].setBounds((int) (cx - icon / 2f), (int) (cy - icon / 2f), (int) (cx + icon / 2f), (int) (cy + icon / 2f));
             appIcon[i].draw(c);
         }
         title.setTextSize(26f * dp);
-        String l = appLabel[i].isEmpty() ? "App" : appLabel[i];
+        String l = appLabel[i].isEmpty() ? "앱" : appLabel[i];
         fit(title, l, avail);
         title.setTextAlign(Paint.Align.CENTER);
         c.drawText(TextUtils.ellipsize(l, title, avail, TextUtils.TruncateAt.END).toString(), cx, b.bottom - pad - 10f * dp, title);
@@ -388,7 +389,7 @@ final class WelcomePage extends View {
         float rad = 14f * dp;
         c.drawRoundRect(r, rad, rad, card);
         // Theme pack card picture (ccNC's widget card backgrounds): fills the widget, darkened for its text.
-        android.graphics.Bitmap pic = dev.ccnc.common.Art.card(getContext(), key);
+        android.graphics.Bitmap pic = dev.ccnc.common.Art.cardWide(getContext(), key);
         boxPicture = pic != null;
         if (pic != null) {
             float pw = pic.getWidth(), ph = pic.getHeight(), s = Math.max(r.width() / pw, r.height() / ph);

@@ -20,7 +20,9 @@ final class NowPlaying {
             "com.hkmc.audio.usb.widgetupdate", "com.hkmc.audio.btaudio.widgetupdate", "com.hkmc.radio.widgetupdate",
             "com.hkmc.radio.dab.widgetupdate", "com.hkmc.sxmradio.widgetupdate", "com.hkmc.dipoaudio.widgetupdate",
             "com.hkmc.gpmaudio.widgetupdate", "com.hkmc.audio.mymusic.widgetupdate", "com.hkmc.audio.audiocd.widgetupdate",
-            "com.hkmc.audio.mp3cd.widgetupdate", "com.hkmc.audio.ipod.widgetupdate"};
+            "com.hkmc.audio.mp3cd.widgetupdate", "com.hkmc.audio.ipod.widgetupdate",
+            "com.hkmc.video.dmb.widgetupdate", "com.hkmc.video.usb.widgetupdate", "com.hkmc.genie_music.widgetupdate",
+            "com.hkmc.melon_music.widgetupdate", "com.hkmc.nature_sound.widgetupdate"};
 
     String action = "", title, artist;
     Bitmap art;
@@ -71,6 +73,7 @@ final class NowPlaying {
 
     private void handle(Intent i) {
         if (!dev.ccnc.common.CarMedia.isCurrentSource(ctx, i.getAction())) return;   // a source that isn't playing
+        dev.ccnc.common.CarMedia.stockTitle(i);
         if (!i.getAction().equals(action)) { action = i.getAction(); title = null; artist = null; art = null; valid = false; logoKey = null; }
         live = action.contains("radio");
         if (live) { radio(i); return; }

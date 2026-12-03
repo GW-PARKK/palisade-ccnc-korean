@@ -64,6 +64,26 @@ final class Radio {
         boolean isDemo();
     }
 
+    /**
+     * 주파수의 범위와 간격(다이얼 단위: FM 0.01MHz, AM kHz). 북미 값이 기본이고, 차에서는 프레임워크가 아는 그 지역의
+     * 값으로 바꾼다. 한국은 FM 87.5~108.0 0.1MHz 간격, AM 531~1602 9kHz 간격이다.
+     */
+    static int fmMin = 8750, fmMax = 10790, fmStep = 20, amMin = 530, amMax = 1710, amStep = 10;
+
+    static void korea() { fmMin = 8750; fmMax = 10800; fmStep = 10; amMin = 531; amMax = 1602; amStep = 9; }
+
+    /** 프레임워크의 MicomRadioConstants(FM은 0.1MHz 단위)에서 읽는다. 값이 이상하면 그대로 둔다. */
+    static void readRange() {
+        try {
+            Class<?> c = Class.forName("com.hkmc.media.MicomRadioConstants");
+            int[] v = new int[6];
+            String[] n = {"FM_LOW", "FM_HIGH", "FM_STEP", "AM_LOW", "AM_HIGH", "AM_STEP"};
+            for (int i = 0; i < 6; i++) v[i] = c.getField("MICOM_RADIO_FREQ_" + n[i]).getInt(null);
+            if (v[0] < 600 || v[1] > 1100 || v[1] <= v[0] || v[2] < 1 || v[2] > 5 || v[3] < 500 || v[4] > 1800 || v[4] <= v[3] || v[5] < 1 || v[5] > 10) return;
+            fmMin = v[0] * 10; fmMax = v[1] * 10; fmStep = v[2] * 10; amMin = v[3]; amMax = v[4]; amStep = v[5];
+        } catch (Throwable t) { android.util.Log.i(HkmcBackend.TAG, "no band limits: " + t); }
+    }
+
     static String bandName(int b) { return isAm(b) ? "AM" : b == FM2 ? "FM2" : "FM"; }
 
     /** Raw frequency -> dial units (FM 0.01 MHz, AM kHz), whatever unit the service reports FM in. */

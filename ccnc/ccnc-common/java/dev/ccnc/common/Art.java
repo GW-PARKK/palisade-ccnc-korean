@@ -29,6 +29,11 @@ public final class Art {
         return load(c, "ccnc/" + Fonts.brand(c) + "/icons/" + name + ".png");
     }
 
+    /** Only the theme pack's own icon by this name; null when the theme has none. */
+    public static Bitmap packIcon(Context c, String name) {
+        return name == null || Palette.ICONS == null ? null : load(c, Palette.ICONS + "/" + name + ".png");
+    }
+
     /** Climate screen artwork by short name ("front", "driver_seat", "air_top_on"...); null if absent. */
     public static Bitmap climate(Context c, String name) {
         return load(c, "ccnc/climate/" + name + ".png");
@@ -63,6 +68,8 @@ public final class Art {
     public static Bitmap wallpaper(Context c, String name) {
         if (name == null) return null;
         if (name.startsWith(ThemePacks.SCHEME)) return load(c, name); // a theme pack's own wallpaper
+        if (ChristmasArt.NAME.equals(name)) return christmas(c, name, -1);
+        if (ChristmasArt.SKY.equals(name)) return christmas(c, name, -1);
         return load(c, "ccnc/wallpaper/" + name + ".jpg");
     }
 
@@ -114,6 +121,7 @@ public final class Art {
     public static synchronized Bitmap card(Context c, String key) {
         String dir = Palette.CARDS;
         if (dir == null || key == null) return null;
+        if (ChristmasArt.NAME.equals(dir)) return christmas(c, dir, ChristmasArt.cardFor(key));
         if (!dir.equals(cardDir)) {
             cardDir = dir; cardCount = 0;
             while (cardCount < 24 && load(c, String.format(java.util.Locale.US, "%s/card_%02d.png", dir, cardCount + 1)) != null) cardCount++;
@@ -121,6 +129,22 @@ public final class Art {
         if (cardCount == 0) return null;
         int i = (key.hashCode() & 0x7fffffff) % cardCount;
         return load(c, String.format(java.util.Locale.US, "%s/card_%02d.png", dir, i + 1));
+    }
+
+    /** 글자가 그림 위에 놓이는 시작 화면 위젯과 반쪽 카드용. 크리스마스 카드는 글자 자리를 비운 세로 그림이라 여기에는 쓰지 않는다. */
+    public static Bitmap cardWide(Context c, String key) {
+        return ChristmasArt.NAME.equals(Palette.CARDS) ? null : card(c, key);
+    }
+
+    /** 크리스마스 테마의 배경(-1)이나 카드 그림. 그리지 못하면(메모리 부족 등) null. */
+    private static synchronized Bitmap christmas(Context c, String name, int card) {
+        String key = name + card;
+        Bitmap b = cache.get(key);
+        if (b == null) {
+            try { b = card < 0 ? ChristmasArt.wallpaper(c, name) : ChristmasArt.card(card); } catch (Throwable t) { b = null; }
+            cache.put(key, b == null ? MISSING : b);
+        }
+        return b == MISSING ? null : b;
     }
 
     private static synchronized Bitmap load(Context c, String path) {

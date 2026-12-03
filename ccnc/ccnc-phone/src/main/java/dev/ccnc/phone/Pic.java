@@ -65,6 +65,20 @@ final class Pic {
         return q;
     }
 
+    /** {@link #get} with ccNC's teal redrawn in the theme's accent colour (the selected tab). */
+    static Pic9 accent(Context c, String name) { return with(get(c, name), dev.ccnc.common.Tint.accent(get(c, name).bm)); }
+
+    private static Pic9 with(Pic9 p, Bitmap bm) {
+        if (bm == p.bm) return p;
+        Pic9 q = inked.get(bm);
+        if (q == null) {
+            q = new Pic9();
+            q.bm = bm; q.nine = p.nine; q.x1 = p.x1; q.x2 = p.x2; q.y1 = p.y1; q.y2 = p.y2;
+            inked.put(bm, q);
+        }
+        return q;
+    }
+
     private static final Map<Bitmap, Pic9> inked = new HashMap<Bitmap, Pic9>();
 
     private static Pic9 load(Context c, String name) {

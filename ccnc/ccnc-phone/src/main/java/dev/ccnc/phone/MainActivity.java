@@ -111,7 +111,7 @@ public final class MainActivity extends Activity {
             int n = 3, w = getWidth() / n;
             for (int i = 0; i < n; i++) {
                 boolean sel = i == tab;
-                if (sel) Pic.get(getContext(), "bt_btn_bg_bottom_se.9.png").draw(c, i * w, 0, (i + 1) * w, getHeight());
+                if (sel) Pic.accent(getContext(), "bt_btn_bg_bottom_se.9.png").draw(c, i * w, 0, (i + 1) * w, getHeight());
                 String icn = "bt_ic_tabbar_bottom_0" + (i + 1) + (sel ? "_s.png" : "_n.png");
                 Pic.Pic9 ic = sel ? Pic.get(getContext(), icn) : Pic.ink(getContext(), icn); // selected: on the accent tab
                 c.drawBitmap(ic.bm, i * w + (w - ic.w()) / 2f, (getHeight() - ic.h()) / 2f, p);

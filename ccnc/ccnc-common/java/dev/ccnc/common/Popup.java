@@ -67,7 +67,7 @@ public final class Popup extends Dialog {
     int px(float v) { return Math.round(v * dp); }
 
     /** Popup panel fill: near-black on dark themes, near-white on light ones (the text is Palette.TEXT). */
-    public static int panelColor() { return Palette.LIGHT ? 0xFAF5F8FA : 0xFA17212C; }
+    public static int panelColor() { return Tint.panel(0xFA17212C, 0xFAF5F8FA); }
 
     /** Dim behind a popup: lighter on light themes so the screen doesn't go black. */
     public static int scrimColor() { return Palette.LIGHT ? 0x66101820 : 0x99000000; }

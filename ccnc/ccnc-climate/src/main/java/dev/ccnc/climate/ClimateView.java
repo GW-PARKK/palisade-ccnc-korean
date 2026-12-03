@@ -187,7 +187,7 @@ final class ClimateView extends View {
      * faint ink tile with a border, so it sits on the light popup panel.
      */
     private void tileBg(Canvas c, String name, float x, float y, float w) {
-        if (!Palette.LIGHT) { img(c, name, x, y, w, 255); return; }
+        if (dev.ccnc.common.Tint.stock()) { img(c, name, x, y, w, 255); return; }
         RectF t = box(x, y, w, w * 146f / 280f);
         fill.setColor(Palette.alpha(Palette.TEXT, name.endsWith("_p") ? 0x24 : name.endsWith("_s") ? 0x14 : 0x0A));
         c.drawRoundRect(t, 22f * k, 22f * k, fill);
@@ -419,7 +419,7 @@ final class ClimateView extends View {
         hit(new RectF(0, 0, getWidth(), getHeight()), false, new Runnable() { @Override public void run() { closeSeats(); } });
 
         RectF panel = box(70f, 66f, 1780f, 548f);
-        fill.setColor(Palette.LIGHT ? 0xF7F2F5F8 : 0xF5121A23);
+        fill.setColor(dev.ccnc.common.Tint.panel(0xF5121A23, 0xF7F2F5F8));
         c.drawRoundRect(panel, 32f * k, 32f * k, fill);
         line.setColor(Palette.BORDER);
         line.setStrokeWidth(Math.max(1f, 2f * k));
@@ -689,12 +689,12 @@ final class ClimateView extends View {
 
         float w = POPUP_MODES.length * 186f, l = 495f, t = 528f;
         RectF panel = box(l, t, w, 92f);
-        fill.setColor(Palette.LIGHT ? 0xFFF2F5F8 : 0xFF161F29);
+        fill.setColor(dev.ccnc.common.Tint.panel(0xFF161F29, 0xFFF2F5F8));
         c.drawRoundRect(panel, 24f * k, 24f * k, fill);
         line.setColor(Palette.BORDER);
         line.setStrokeWidth(Math.max(1f, 2f * k));
         c.drawRoundRect(panel, 24f * k, 24f * k, line);
-        if (Palette.LIGHT) bmp.setColorFilter(new android.graphics.PorterDuffColorFilter(0xFFF2F5F8, android.graphics.PorterDuff.Mode.SRC_IN));
+        if (!dev.ccnc.common.Tint.stock()) bmp.setColorFilter(new android.graphics.PorterDuffColorFilter(dev.ccnc.common.Tint.panel(0xFF161F29, 0xFFF2F5F8), android.graphics.PorterDuff.Mode.SRC_IN));
         img(c, "clm_bg_set_polygon", flowCx - 26f, 618f, 19f, 255);   // x1221 in ccNC's own layout; light: in the panel colour
         bmp.setColorFilter(null);
         for (int i = 0; i < POPUP_MODES.length; i++) {

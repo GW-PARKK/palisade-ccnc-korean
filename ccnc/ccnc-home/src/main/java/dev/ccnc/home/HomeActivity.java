@@ -460,7 +460,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         } else {
             name = phone.name(false);
             if (name != null) {
-                welcome.setPhone(null, dev.ccnc.common.Art.icon(this, "phone"), "Bluetooth", "", name);
+                welcome.setPhone(null, dev.ccnc.common.Art.icon(this, "phone"), "블루투스", "", name);
             } else {
                 welcome.setPhone(null, dev.ccnc.common.Art.icon(this, "pp"), "Phone", "", null);
             }
@@ -981,7 +981,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         entries.add(e);
         repo.saveOrder(entries);
         orderDirty = false;
-        Toast.makeText(this, "Shown: " + e.label, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, e.label + " 앱을 표시합니다.", Toast.LENGTH_SHORT).show();
         reload();
     }
 
@@ -1343,7 +1343,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         panel.addView(title);
 
         TextView body = new TextView(this);
-        body.setText("Hold and drag an app to rearrange it. Drag it to the screen edge, or onto the page markers below, to move it to another page.\nTap \u2212 on an app to hide it; hidden apps wait after the others, tap one to show it again.");
+        body.setText("앱을 길게 눌러 끌면 자리를 바꿀 수 있습니다. 화면 끝이나 아래 페이지 표시로 끌면 다른 페이지로 옮겨집니다.\n앱의 \u2212를 누르면 숨겨집니다. 숨긴 앱은 맨 뒤에 있으며, 누르면 다시 표시됩니다.");
         body.setTextSize(17f);
         body.setTypeface(regular);
         body.setTextColor(light ? 0xFF5B6873 : 0xFFB4BEC6);
@@ -1381,7 +1381,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         entries.remove(e);
         repo.saveOrder(entries);
         if (dragging) cancelDrag();
-        Toast.makeText(this, "Hidden: " + e.label, Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, e.label + " 앱을 숨겼습니다.", Toast.LENGTH_SHORT).show();
         if (entries.isEmpty()) exitEditMode();
         reload(); // its card moves to the hidden apps after the others
     }
@@ -1497,7 +1497,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         final String[] ids = new String[all.size() + 1];
         String[] names = new String[ids.length];
         ids[0] = Theme.AUTO;
-        names[0] = "Auto (Day 7:00–19:00, ccNC Nebula at night)";
+        names[0] = "자동 (낮 7시~19시, 밤에는 ccNC 네뷸라)";
         for (int i = 0; i < all.size(); i++) {
             ids[i + 1] = all.get(i).id;
             names[i + 1] = all.get(i).name;

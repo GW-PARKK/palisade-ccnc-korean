@@ -161,7 +161,7 @@ public final class MainActivity extends Activity implements Profiles.Listener {
         Chrome.beep(this);
         pending = id;
         pendingSince = SystemClock.uptimeMillis();
-        status.setText(locked[id] ? "Enter " + names[id] + "'s password on the screen that opens" : "Switching to " + names[id] + "…");
+        status.setText(locked[id] ? "열리는 화면에서 " + names[id] + "의 비밀번호를 입력하세요." : names[id] + " 프로필로 바꾸는 중…");
         cards.startSpin();
         Profiles.switchTo(this, id, new Profiles.Done() {
             @Override public void onDone(boolean ok, String message) {
@@ -216,7 +216,7 @@ public final class MainActivity extends Activity implements Profiles.Listener {
         if (countdownId < 0 || countdownMs <= 0) return;
         long left = countdownMs - (SystemClock.uptimeMillis() - countdownStart);
         if (left <= 0) { int id = countdownId; countdownId = -1; switchTo(id); return; }
-        status.setText("Continuing as " + names[countdownId] + " in " + ((left + 999) / 1000) + "s. Tap a profile to choose.");
+        status.setText(((left + 999) / 1000) + "초 뒤 " + names[countdownId] + " 프로필로 시작합니다. 다른 프로필을 쓰려면 누르세요.");
         cards.invalidate();
         ui.postDelayed(countdownTick, 50);
     }
@@ -240,7 +240,7 @@ public final class MainActivity extends Activity implements Profiles.Listener {
         for (int i = 1; i <= ProfileStore.AVATARS; i++) pics[i] = ProfileStore.avatar(this, i);
         String cur = ProfileStore.photoChoice(this, id);
         int sel = cur.startsWith("avatar:") ? parse(cur.substring(7)) : -1;
-        Popup pp = new Popup(this, Profiles.name(this, id) + "'s Photo", null);
+        Popup pp = new Popup(this, Profiles.name(this, id) + " 사진", null);
         if (finishAfter) pp.setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
             @Override public void onDismiss(android.content.DialogInterface d) { if (!usbOpen) finish(); }
         });

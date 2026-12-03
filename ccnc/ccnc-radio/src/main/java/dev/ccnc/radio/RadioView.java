@@ -57,7 +57,15 @@ final class RadioView extends View {
     void setFavorites(List<Radio.Preset> l, StationArt a) { favs = l; art = a; invalidate(); }
 
     /** The Favorites tab (true) or the tuner of the band playing (false). */
-    void showFavorites(boolean on) { if (on != favorites) { favorites = on; favScroll = 0; invalidate(); } }
+    void showFavorites(boolean on) { if (on != favorites || listing) { favorites = on; listing = false; favScroll = 0; invalidate(); } }
+
+    /** 순정 라디오의 방송국 목록(Stations)과 그 탭. 목록이 없으면 탭도 없다. */
+    private List<Radio.Preset> stations = new ArrayList<Radio.Preset>();
+    private boolean listing;
+
+    void setStations(List<Radio.Preset> l) { stations = l; if (l.isEmpty() && listing) { listing = false; favorites = false; } invalidate(); }
+
+    private List<Radio.Preset> rows() { return listing ? stations : favs; }
 
     private static final float DW = 1920f, DH = 620f;
     // Dark themes keep the ccNC NA colours; light themes (Day) take the shared palette's dark ink.
@@ -111,7 +119,7 @@ final class RadioView extends View {
     }
 
     private void draw(Canvas c, String name, float l, float t, float w, float h) {
-        Bitmap b = Art.ink(img(name)); // white line art -> dark ink in light themes (coloured pixels kept)
+        Bitmap b = name.equals("ra_ic_favorite_on") || name.equals("ra_ic_dialpin") ? dev.ccnc.common.Tint.accent(img(name)) : Art.ink(img(name)); // white line art -> dark ink in light themes (coloured pixels kept)
         if (b == null) return;
         c.drawBitmap(b, null, new RectF(X(l), X(t), X(l + w), X(t + h)), bmp);
     }
@@ -127,9 +135,9 @@ final class RadioView extends View {
         return raw >= 70000 ? raw / 10 : raw >= 7000 ? raw : raw >= 700 ? raw * 10 : raw * 100;
     }
 
-    private int minU() { return isAm() ? 530 : 8750; }
-    private int maxU() { return isAm() ? 1710 : 10790; }
-    private int stepU() { return isAm() ? 10 : 20; }
+    private int minU() { return isAm() ? Radio.amMin : Radio.fmMin; }
+    private int maxU() { return isAm() ? Radio.amMax : Radio.fmMax; }
+    private int stepU() { return isAm() ? Radio.amStep : Radio.fmStep; }
 
     private int rawFromUnits(int u) {
         if (isAm()) return u;
@@ -217,7 +225,7 @@ final class RadioView extends View {
     }
 
     private float clampScroll(float v) {
-        float max = Math.max(0f, LIST_TOP + favs.size() * ROW + 8f - SxmView.BOTTOM); // the launcher dock covers the bottom
+        float max = Math.max(0f, LIST_TOP + rows().size() * ROW + 8f - SxmView.BOTTOM); // the launcher dock covers the bottom
         return Math.max(0f, Math.min(max, v));
     }
 
@@ -226,15 +234,16 @@ final class RadioView extends View {
         k = Math.min(getWidth() / DW, getHeight() / DH);
 
         // Left tab menu (512 wide): FM, AM, Favorites, and SiriusXM where the car has it.
-        String[] tabs = {"FM", "AM", "Favorites", "SiriusXM"};
-        for (int i = 0; i < (siriusXm ? 4 : 3); i++) {
+        final boolean list = !siriusXm && !stations.isEmpty();
+        String[] tabs = {"FM", "AM", "Favorites", list ? "방송 목록" : "SiriusXM"};
+        for (int i = 0; i < (siriusXm || list ? 4 : 3); i++) {
             final int idx = i;
-            boolean on = i == 3 ? false : i == 2 ? favorites : (!favorites && (i == 1) == isAm());
+            boolean on = i == 3 ? listing : i == 2 ? favorites && !listing : (!favorites && (i == 1) == isAm());
             float t = 40f + i * 110f;
             Hit h = hit(24f, t, 464f, 96f, new Runnable() { @Override public void run() {
-                if (idx == 3) { actions.siriusXm(); return; }
-                if (idx == 2) { if (!favorites) favScroll = 0; favorites = true; }
-                else { favorites = false; if ((idx == 1) != isAm()) actions.band(idx == 1 ? Radio.AM1 : Radio.FM1); else actions.radioSource(); }
+                if (idx == 3 && !list) { actions.siriusXm(); return; }
+                if (idx >= 2) { if (!favorites || listing != (idx == 3)) favScroll = 0; favorites = true; listing = idx == 3; }
+                else { favorites = false; listing = false; if ((idx == 1) != isAm()) actions.band(idx == 1 ? Radio.AM1 : Radio.FM1); else actions.radioSource(); }
                 invalidate(); } });
             fill.setColor(on ? Palette.ACCENT_DIM : pressed(h) ? Palette.PRESS : 0x00000000);
             c.drawRoundRect(h.box, X(16f), X(16f), fill);
@@ -261,7 +270,7 @@ final class RadioView extends View {
         c.save();
         c.clipRect(dial);
         fill.setColor(tick());
-        int lo = Math.max(minU(), (int) Math.floor((ref - 310 - shift / 1.5f) / 10f) * 10);
+        int lo = Math.max((minU() + 9) / 10 * 10, (int) Math.floor((ref - 310 - shift / 1.5f) / 10f) * 10);
         int hi = Math.min(maxU() + 10, ref + 310 - (int) (shift / 1.5f));
         for (int u = lo; u <= hi; u += 10) {
             float x = CX + (u - ref) * 1.5f + shift;
@@ -309,7 +318,16 @@ final class RadioView extends View {
     /** The station's name: the tuner's RDS name, else the name the car's own now-playing feed gives for this frequency. */
     private String stationName() {
         if (s.station != null && !s.station.isEmpty()) return s.station;
-        return s.feedFreq > 0 && s.feedFreq == units(s.frequency) || s.feedFreq == s.frequency ? s.feedName : "";
+        if (s.feedName != null && !s.feedName.isEmpty() && (s.feedFreq > 0 && s.feedFreq == units(s.frequency) || s.feedFreq == s.frequency)) return s.feedName;
+        int kind = isAm() ? Radio.KIND_AM : Radio.KIND_FM, u = units(s.frequency);
+        for (Radio.Preset p : stations) if (p.kind == kind && p.value == u) return p.name;
+        return "";
+    }
+
+    /** 작은 타일에 넣을 방송사 이름: "KBS 클래식FM [관악산]"이면 "KBS". 길지 않으면 그대로. */
+    private static String shortName(String n) {
+        int i = n.indexOf(' ');
+        return n.length() > 6 && i > 1 ? n.substring(0, i) : n;
     }
 
     private String dialLabel() {
@@ -328,7 +346,7 @@ final class RadioView extends View {
         Bitmap logo = art == null ? null : art.get(kind, u);
         if (logo == null && s.albumArt != null && s.albumArtUnits == u) logo = s.albumArt;
         if (logo != null) StationArt.image(c, box, logo, bmp, 0xFFFFFFFF);
-        else StationArt.tile(c, box, name.isEmpty() ? (u > 0 ? (isAm() ? String.valueOf(u) : String.format(Locale.US, "%.1f", u / 100f)) : "--") : name,
+        else StationArt.tile(c, box, name.isEmpty() ? (u > 0 ? (isAm() ? String.valueOf(u) : String.format(Locale.US, "%.1f", u / 100f)) : "--") : shortName(name),
                 name.isEmpty() ? (isAm() ? "AM" : "FM") : null, getContext(), k);
 
         // This unit's tuner reports 0 even while a station plays: "No Signal" only where it has reported a real level.
@@ -346,7 +364,7 @@ final class RadioView extends View {
         c.drawRoundRect(f.box, X(48f), X(48f), fill);
         draw(c, fav ? "ra_ic_favorite_on" : "ra_ic_favorite_off", x + 24f, 318f, 60f, 60f);
         txt(c, fav ? "Remove Favorite" : "Add to Favorites", x + 100f, 360f, 30f, text(), Fonts.SEMIBOLD, Paint.Align.LEFT, 320f);
-        if (s.live && u > 0) txt(c, favs.size() + " of " + Favorites.MAX + " favorites used", x + 24f, 440f, 24f, sub(), Fonts.REGULAR, Paint.Align.LEFT, 420f);
+        if (s.live && u > 0) txt(c, "즐겨찾기 " + favs.size() + " / " + Favorites.MAX, x + 24f, 440f, 24f, sub(), Fonts.REGULAR, Paint.Align.LEFT, 420f);
     }
 
     private Map<Integer, Bitmap> sxmArt = new HashMap<Integer, Bitmap>();
@@ -360,8 +378,9 @@ final class RadioView extends View {
         c.save();
         c.clipRect(X(512f), 0, getWidth(), getHeight());
         int kindNow = isAm() ? Radio.KIND_AM : Radio.KIND_FM, uNow = units(s.frequency);
-        for (int i = 0; i < favs.size(); i++) {
-            final Radio.Preset p = favs.get(i);
+        List<Radio.Preset> rows = rows();
+        for (int i = 0; i < rows.size(); i++) {
+            final Radio.Preset p = rows.get(i);
             float t = LIST_TOP + i * ROW - favScroll;
             if (t + ROW < 0 || t > DH) continue;
             boolean cur = p.isSxm() ? sxmPlaying == p.value : sxmPlaying == 0 && p.kind == kindNow && p.value == uNow;
@@ -371,16 +390,17 @@ final class RadioView extends View {
             RectF box = new RectF(X(556f), X(t + 8f), X(628f), X(t + 80f));
             Bitmap b = p.isSxm() ? sxmArt.get(p.value) : art == null ? null : art.get(p.kind, p.value);
             if (b != null) StationArt.image(c, box, b, bmp, p.isSxm() ? 0xFF15212C : 0xFFFFFFFF);
-            else StationArt.tile(c, box, p.isSxm() ? String.valueOf(p.value) : p.name.isEmpty() ? Radio.label(p).split(" ")[0] : p.name,
+            else StationArt.tile(c, box, p.isSxm() ? String.valueOf(p.value) : p.name.isEmpty() ? Radio.label(p).split(" ")[0] : shortName(p.name),
                     p.isSxm() ? "SXM" : null, getContext(), k);
             txt(c, Radio.label(p), 656f, t + 40f, 32f, text(), Fonts.NUMERIC, Paint.Align.LEFT, 500f);
             txt(c, p.name.isEmpty() ? (p.isSxm() ? "SiriusXM" : p.isAm() ? "AM Radio" : "FM Radio") : p.name, 656f, t + 74f, 26f, sub(), Fonts.REGULAR, Paint.Align.LEFT, 1080f);
+            if (listing) continue;
             Hit x = hit(1792f, t, 100f, 88f, new Runnable() { @Override public void run() { actions.removeFavorite(p); } });
             if (pressed(x)) { fill.setColor(Palette.PRESS); c.drawRoundRect(x.box, X(44f), X(44f), fill); }
             draw(c, "ra_ic_favorite_on", 1812f, t + 14f, 60f, 60f);
         }
         c.restore();
-        if (favs.isEmpty()) {
+        if (rows.isEmpty()) {
             txt(c, "No favorites saved yet.", 1216f, 250f, 36f, sub(), Fonts.REGULAR, Paint.Align.CENTER, 1300f);
             txt(c, "Tap Add to Favorites while a station plays.", 1216f, 300f, 28f, sub(), Fonts.REGULAR, Paint.Align.CENTER, 1300f);
         }

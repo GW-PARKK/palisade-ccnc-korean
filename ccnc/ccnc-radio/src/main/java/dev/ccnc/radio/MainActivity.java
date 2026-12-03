@@ -24,6 +24,7 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
     /** The SiriusXM screen is showing (kept across pause / resume). */
     private boolean sxmShown;
     private boolean hasSxm, resumed, sxmStarted;
+    private java.util.List<Radio.Preset> view0;   // 차가 아닌 곳에서 보여 줄 방송국 목록
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -33,7 +34,7 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
         boolean car = hasClass("com.hkmc.media.MicomRadioManager");
         backend = car ? new HkmcBackend(this, art) : new DemoBackend(art);
         sxm = hasClass("com.hkmc.media.sxm65h.Manager") ? new SxmHkmcBackend(this) : new SxmDemoBackend();
-        if (backend.isDemo()) { DemoBackend.seed(favorites); hasSxm = true; }
+        if (backend.isDemo()) { DemoBackend.seed(favorites); Radio.korea(); view0 = DemoBackend.stations(); }
 
         FrameLayout root = new FrameLayout(this);
         root.addView(new Bg(this), new FrameLayout.LayoutParams(-1, -1));
@@ -51,6 +52,7 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
         content.addView(pages, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
         view.setSiriusXm(hasSxm);
+        if (view0 != null) view.setStations(view0);
         if (getIntent() != null && "sxm".equals(getIntent().getStringExtra("tab"))) sxmShown = true; // emulator screenshots
         showPage();
         refreshFavorites();
@@ -70,6 +72,8 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
             // Pick up favourites saved in the stock radio since last time.
             if (favorites.importStock(MainActivity.this)) refreshFavorites();
             if (backend.isDemo()) return;
+            final java.util.List<Radio.Preset> st = Stations.load(MainActivity.this);
+            runOnUiThread(new Runnable() { @Override public void run() { view.setStations(st); } });
             final boolean has = CarMedia.hasSiriusXm(MainActivity.this);
             int cur = CarMedia.currentMode(MainActivity.this);
             final boolean sxmPlaying = has && cur == CarMedia.MODE_SXM;
@@ -150,10 +154,10 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
         car.execute(new Runnable() { @Override public void run() {
             if (favorites.contains(kind, u)) {
                 favorites.remove(kind, u);
-                toast(String.format(java.util.Locale.US, kind == Radio.KIND_AM ? "%d AM removed from favorites." : "%.1f FM removed from favorites.",
+                toast(String.format(java.util.Locale.US, kind == Radio.KIND_AM ? "%d AM을 즐겨찾기에서 삭제했습니다." : "%.1f FM을 즐겨찾기에서 삭제했습니다.",
                         kind == Radio.KIND_AM ? (Object) u : (Object) (u / 100f)));
             } else if (favorites.add(kind, u, name) < 0) {
-                toast("All " + Favorites.MAX + " favorites are in use. Remove one first.");
+                toast("즐겨찾기 " + Favorites.MAX + "개를 모두 사용 중입니다. 먼저 하나를 삭제하세요.");
             }
             android.util.Log.i(HkmcBackend.TAG, "favourite " + kind + ":" + u + " -> " + favorites.contains(kind, u) + " (" + favorites.count() + ")");
             refreshFavorites();
@@ -165,7 +169,7 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
     }
 
     @Override public void siriusXm() {
-        if (!hasSxm) { toast("SiriusXM isn't available on this car."); return; }
+        if (!hasSxm) { toast("이 차에서는 SiriusXM을 쓸 수 없습니다."); return; }
         sxmShown = true;
         sxmView.reset();
         showPage();
@@ -213,7 +217,7 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
     @Override public void preset(final Radio.Preset p) {
         if (p == null) return;
         if (p.isSxm()) {
-            if (!hasSxm) { toast("SiriusXM isn't available on this car."); return; }
+            if (!hasSxm) { toast("이 차에서는 SiriusXM을 쓸 수 없습니다."); return; }
             siriusXm();
             tuneSxm(p.value);
             return;
@@ -261,8 +265,8 @@ public final class MainActivity extends Activity implements Radio.Listener, Radi
         final int ch = s.current;
         final String name = s.name;
         car.execute(new Runnable() { @Override public void run() {
-            if (favorites.contains(Radio.KIND_SXM, ch)) { favorites.remove(Radio.KIND_SXM, ch); toast("Channel " + ch + " removed from favorites."); }
-            else if (favorites.add(Radio.KIND_SXM, ch, name) < 0) toast("All " + Favorites.MAX + " favorites are in use. Remove one first.");
+            if (favorites.contains(Radio.KIND_SXM, ch)) { favorites.remove(Radio.KIND_SXM, ch); toast("채널 " + ch + " 즐겨찾기를 삭제했습니다."); }
+            else if (favorites.add(Radio.KIND_SXM, ch, name) < 0) toast("즐겨찾기 " + Favorites.MAX + "개를 모두 사용 중입니다. 먼저 하나를 삭제하세요.");
             refreshFavorites();
         } });
     }

@@ -35,6 +35,7 @@ public final class MainActivity extends Activity {
     private String chargerDist, chargerNote;
     private int guidance = StockNavi.UNKNOWN;
     private Place destination, home, work;
+    private boolean plugIn;
 
     private final BroadcastReceiver chargerReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -60,6 +61,7 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
         dev.ccnc.common.Themes.apply(this); // shared ccNC theme
+        plugIn = StockNavi.plugIn(this);
         FrameLayout root = new FrameLayout(this);
         root.addView(new Bg(this), new FrameLayout.LayoutParams(-1, -1));
         LinearLayout content = new LinearLayout(this);
@@ -97,11 +99,12 @@ public final class MainActivity extends Activity {
 
     private void goSaved(Place p, String label) {
         if (p != null) { StockNavi.route(this, p); return; }
-        Toast.makeText(this, label + " isn't set: hold a place and choose Set as " + label, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, label + " 위치가 설정되지 않았습니다. 장소를 길게 눌러 설정하세요.", Toast.LENGTH_LONG).show();
         search(SearchActivity.TAB_RECENT);
     }
 
     private void findCharger() {
+        if (!plugIn) { StockNavi.stockSearch(this, "주유소"); return; }
         if (charger != null && charger.valid()) { StockNavi.route(this, charger); return; }
         charger = null; chargerDist = null;
         chargerNote = "Looking…";
@@ -162,7 +165,7 @@ public final class MainActivity extends Activity {
             final float top = 24f + oy, low = 259f + oy;
 
             String mapSub = null;
-            if (guiding() && destination != null) mapSub = "To " + destination.title();
+            if (guiding() && destination != null) mapSub = "목적지: " + destination.title();
             else if (guiding()) mapSub = "Guidance on";
             tile(c, 60f, top, 460f, 440f, "navi", "Map", mapSub,
                     new Runnable() { @Override public void run() { StockNavi.openMap(MainActivity.this, "NAVI_SHORTCUT"); } },
@@ -189,8 +192,9 @@ public final class MainActivity extends Activity {
             tile(c, 1410f, top, 450f, 205f, "navi_poi", "Categories", null,
                     new Runnable() { @Override public void run() { startActivity(new Intent(MainActivity.this, CategoriesActivity.class)); } }, null, false);
             String title = charger != null && !charger.name.isEmpty() ? charger.name : "Charging Station";
-            String sub = chargerNote != null ? chargerNote : chargerDist != null ? chargerDist + " · Tap to Go" : charger != null ? "Tap to Go" : "Find the Nearest";
-            tile(c, 1410f, low, 450f, 205f, "navi_station", title, sub,
+            String sub = chargerNote != null ? chargerNote : chargerDist != null ? chargerDist + " · 눌러서 안내" : charger != null ? "Tap to Go" : "Find the Nearest";
+            if (!plugIn) { title = "주유소"; sub = "가까운 곳 찾기"; }
+            tile(c, 1410f, low, 450f, 205f, plugIn ? "navi_station" : "navi_poi", title, sub,
                     new Runnable() { @Override public void run() { findCharger(); } }, null, false);
         }
     }

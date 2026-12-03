@@ -110,6 +110,7 @@ final class AppRepo {
             // ccNC EV likewise only on an EV: one whose firmware has the stock EV app (EV3). A PHEV, hybrid or
             // gasoline car doesn't, and showed both EV and Plug-in Hybrid, or an EV app with nothing to show.
             if (EV_PKG.equals(pkg) && !installed(STOCK_EV_PKG)) continue;
+            if (StockMenus.notFitted(pkg)) continue;
             // Only the projection that's connected (both if the mode service can't be read).
             if (!proj.shows(pkg)) continue;
             if (!withHidden && hidden.contains(key)) continue;

@@ -11,31 +11,39 @@ import android.graphics.Typeface;
 final class DemoBackend implements Radio.Backend {
     private final Radio.State s = new Radio.State();
     private Radio.Listener out;
-    private static final int[] FM = {881, 933, 977, 1011, 1039, 1071};
-    private static final String[] NAMES = {"CBC 1", "CHUM", "CBC 2", "JAZZ", "KISS", "Q107"};
+    private static final int[] FM = {8910, 9190, 9310, 9390, 9590, 9730, 10350, 10450, 10770};
+    private static final String[] NAMES = {"KBS 쿨FM", "MBC FM4U", "KBS 클래식FM", "CBS 음악FM", "MBC 표준FM", "KBS 1라디오", "SBS 러브FM", "EBS FM", "SBS 파워FM"};
+    private static final int[] AM = {711, 792, 900};
+    private static final String[] AM_NAMES = {"KBS 1라디오", "SBS 러브FM", "MBC 표준FM"};
 
     DemoBackend(StationArt art) {
         s.live = true;
         s.band = Radio.FM1;
-        s.frequency = FM[2];
+        s.frequency = FM[1];
         s.signal = 4;
         s.signalSeen = true;
         s.stereo = true;
-        s.station = "CBC RADIO";
-        s.text = "Now playing: Midnight City – M83";
-        // Placeholder station logos for some stations (HD Radio logos on the car), the rest show the fallback tile.
-        art.put(Radio.KIND_FM, Radio.units(Radio.FM1, FM[2]), logo("CBC", "RADIO 2", 0xFFD32F2F, 0xFF8E0000), null);
-        art.put(Radio.KIND_FM, Radio.units(Radio.FM1, FM[5]), logo("Q107", "ROCKS", 0xFF1565C0, 0xFF0D2A5C), null);
-        art.put(Radio.KIND_FM, Radio.units(Radio.FM1, FM[4]), logo("KiSS", "92.5", 0xFFE91E63, 0xFF6A0D35), null);
+        s.station = NAMES[1];
     }
 
     /** Seeds the demo's favourites the first time (the car starts from the stock radio's list). */
     static void seed(Favorites f) {
         if (f.count() > 0) return;
-        for (int i = 0; i < FM.length; i++) f.add(Radio.KIND_FM, Radio.units(Radio.FM1, FM[i]), NAMES[i]);
-        f.add(Radio.KIND_AM, 1010, "CFRB");
-        f.add(Radio.KIND_SXM, 2, "SiriusXM Hits 1");
-        f.add(Radio.KIND_SXM, 26, "Classic Vinyl");
+        for (int i = 0; i < FM.length; i += 2) f.add(Radio.KIND_FM, FM[i], NAMES[i]);
+        f.add(Radio.KIND_AM, AM[0], AM_NAMES[0]);
+    }
+
+    static java.util.List<Radio.Preset> stations() {
+        java.util.List<Radio.Preset> l = new java.util.ArrayList<Radio.Preset>();
+        for (int i = 0; i < FM.length + AM.length; i++) {
+            Radio.Preset p = new Radio.Preset();
+            boolean am = i >= FM.length;
+            p.kind = am ? Radio.KIND_AM : Radio.KIND_FM;
+            p.value = am ? AM[i - FM.length] : FM[i];
+            p.name = am ? AM_NAMES[i - FM.length] : NAMES[i];
+            l.add(p);
+        }
+        return l;
     }
 
     static Bitmap logo(String a, String b, int c1, int c2) {
@@ -70,8 +78,8 @@ final class DemoBackend implements Radio.Backend {
 
     @Override public void band(int band) {
         s.band = band;
-        s.frequency = Radio.isAm(band) ? 1010 : FM[2];
-        s.station = Radio.isAm(band) ? "CFRB" : "CBC RADIO";
+        s.frequency = Radio.isAm(band) ? AM[0] : FM[1];
+        s.station = Radio.isAm(band) ? AM_NAMES[0] : NAMES[1];
         s.text = "";
         if (out != null) out.onRadio(s);
     }

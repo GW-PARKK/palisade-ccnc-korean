@@ -34,9 +34,9 @@ public final class StoreCheckReceiver extends BroadcastReceiver {
                     String key = k[0] + "/" + k[1] + "/" + ThemeStore.items(c).size();
                     if (k[0] + k[1] == 0 || key.equals(ThemeStore.prefs(c).getString("told", ""))) return;
                     ThemeStore.prefs(c).edit().putString("told", key).apply();
-                    final String msg = "ccNC Theme Store: " + (k[0] > 0 ? k[0] + " new theme" + (k[0] == 1 ? "" : "s") : "")
-                            + (k[0] > 0 && k[1] > 0 ? ", " : "") + (k[1] > 0 ? k[1] + " update" + (k[1] == 1 ? "" : "s") : "")
-                            + ". Settings > Screen Theme > Theme Store";
+                    final String msg = "ccNC 테마 스토어: " + (k[0] > 0 ? "새 테마 " + k[0] + "개" : "")
+                            + (k[0] > 0 && k[1] > 0 ? ", " : "") + (k[1] > 0 ? "업데이트 " + k[1] + "개" : "")
+                            + ". 환경설정 > 화면구성 > 테마 스토어";
                     new Handler(Looper.getMainLooper()).post(new Runnable() {
                         @Override public void run() { Toast.makeText(c, msg, Toast.LENGTH_LONG).show(); }
                     });

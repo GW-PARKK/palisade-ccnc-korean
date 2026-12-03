@@ -85,8 +85,9 @@ public final class CategoriesActivity extends Activity {
 
     private void tap(int i) {
         String[] cat = CATS[i];
-        if (i == 0) { chargers(); return; }
-        String keyword = cat[1] != null ? cat[1] : Fonts.kia() ? "Kia" : "Hyundai";
+        if (i == 0 && StockNavi.plugIn(this)) { chargers(); return; }
+        if (i == 0) { StockNavi.stockSearch(this, "충전소"); return; }
+        String keyword = cat[1] != null ? cat[1] : Fonts.kia() ? "기아 서비스센터" : "현대자동차 서비스센터";
         Log.i(StockNavi.TAG, "category " + cat[0] + ": no ccNC result source, using the map's search");
         StockNavi.stockSearch(this, keyword);
     }
@@ -115,8 +116,8 @@ public final class CategoriesActivity extends Activity {
                 float l = mx(side + (i % cols) * (w + gap), w), t = top + (i / cols) * (h + gap);
                 String title = CATS[i][0], sub = null;
                 if (i == 0) {
-                    if (charger != null) { title = charger.name.isEmpty() ? "Charging Station" : charger.name; sub = chargerDist != null ? chargerDist + " · Tap to Go" : "Tap to Go"; }
-                    else sub = chargerNote != null ? chargerNote : "Nearest One";
+                    if (charger != null) { title = charger.name.isEmpty() ? "Charging Station" : charger.name; sub = chargerDist != null ? chargerDist + " · 눌러서 안내" : "Tap to Go"; }
+                    else sub = chargerNote != null ? chargerNote : StockNavi.plugIn(getContext()) ? "Nearest One" : null;
                 }
                 int b = box(l, t, w, h, new Runnable() { @Override public void run() { tap(idx); } }, null);
                 card(c, l, t, w, h, 20, isDown(b), i == 0 && charger != null ? Palette.CARD_HIGHLIGHT : Palette.CARD);

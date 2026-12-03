@@ -66,7 +66,7 @@ final class Keyboard extends Board {
         x += delW + gap;
         int i = box(x, t, goW, kh, new Runnable() { @Override public void run() { listener.onSearch(); } }, null);
         card(c, x, t, goW, kh, 16, isDown(i), Palette.alpha(Palette.ACCENT, 0xCC));
-        txtMid(c, "Search", x + goW / 2f, t + kh / 2f, 30, Palette.TEXT, Fonts.SEMIBOLD, Paint.Align.CENTER, goW - 16);
+        txtMid(c, "Search", x + goW / 2f, t + kh / 2f, 30, Palette.LIGHT ? Palette.TEXT : dev.ccnc.common.Tint.onAccent(), Fonts.SEMIBOLD, Paint.Align.CENTER, goW - 16);
     }
 
     private void key(Canvas c, float l, float t, float w, float h, String label, float size, int color, Runnable tap, Runnable hold) {

@@ -184,7 +184,9 @@ public final class Chrome {
         private static final String[] ACTIONS = {"com.hkmc.audio.usb.widgetupdate", "com.hkmc.audio.btaudio.widgetupdate",
                 "com.hkmc.radio.widgetupdate", "com.hkmc.radio.dab.widgetupdate", "com.hkmc.sxmradio.widgetupdate",
                 "com.hkmc.dipoaudio.widgetupdate", "com.hkmc.gpmaudio.widgetupdate", "com.hkmc.audio.mymusic.widgetupdate",
-                "com.hkmc.audio.audiocd.widgetupdate", "com.hkmc.audio.mp3cd.widgetupdate", "com.hkmc.audio.ipod.widgetupdate"};
+                "com.hkmc.audio.audiocd.widgetupdate", "com.hkmc.audio.mp3cd.widgetupdate", "com.hkmc.audio.ipod.widgetupdate",
+            "com.hkmc.video.dmb.widgetupdate", "com.hkmc.video.usb.widgetupdate", "com.hkmc.genie_music.widgetupdate",
+            "com.hkmc.melon_music.widgetupdate", "com.hkmc.nature_sound.widgetupdate"};
 
         private final Activity a;
         private final boolean nowPlaying;
@@ -223,6 +225,7 @@ public final class Chrome {
 
         private void onFeed(Intent i) {
             if (!CarMedia.isCurrentSource(getContext(), i.getAction())) return;   // a source that isn't playing
+            CarMedia.stockTitle(i);
             if (!i.getAction().equals(action)) { action = i.getAction(); title = ""; artist = ""; art = null; pos = 0; dur = 0; logoKey = null; }
             if (action.contains("radio")) {   // radio / SiriusXM: the station, no cover or progress
                 String[] t = CarMedia.radioText(i);
@@ -347,10 +350,10 @@ public final class Chrome {
 
         private void pill(Canvas c, float l, float rt, boolean pressed) {
             r.set(l, 1f, rt, getHeight() / scale() - 1f);
-            fill.setColor(0x1F85BAFF);
+            fill.setColor(Tint.bar(0x1F));
             c.drawRoundRect(r, RAD, RAD, fill);
             if (pressed) { fill.setColor(Palette.PRESS); c.drawRoundRect(r, RAD, RAD, fill); }
-            line.setColor(0x3185BAFF);
+            line.setColor(Tint.bar(0x31));
             c.drawRoundRect(r, RAD, RAD, line);
         }
 
@@ -383,7 +386,7 @@ public final class Chrome {
                     c.drawRoundRect(r, RAD, RAD, bmp);
                     bmp.setShader(null);
                 } else {
-                    fill.setColor(0x2285BAFF);
+                    fill.setColor(Tint.bar(0x22));
                     c.drawRoundRect(r, RAD, RAD, fill);
                     Bitmap mi = Art.icon(getContext(), sourceIcon());
                     if (mi != null) { r.set(l + 21f, 21f, l + 69f, 69f); c.drawBitmap(Art.ink(mi), null, r, bmp); }

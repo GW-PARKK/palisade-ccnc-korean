@@ -61,6 +61,11 @@ final class VehicleSource implements Media.Source, RemoteController.OnClientUpda
             {"com.hkmc.audio.mp3cd.widgetupdate", "CD"},
             {"com.hkmc.audio.ipod.widgetupdate", "iPod"},
             {"com.hkmc.default.widgetupdate", "Media"},
+            {"com.hkmc.video.dmb.widgetupdate", "DMB"},
+            {"com.hkmc.video.usb.widgetupdate", "USB Video"},
+            {"com.hkmc.genie_music.widgetupdate", "Genie Music"},
+            {"com.hkmc.melon_music.widgetupdate", "Melon"},
+            {"com.hkmc.nature_sound.widgetupdate", "Sounds of Nature"},
     };
 
     private final android.content.BroadcastReceiver feed = new android.content.BroadcastReceiver() {
@@ -75,6 +80,8 @@ final class VehicleSource implements Media.Source, RemoteController.OnClientUpda
         String src = null;
         for (String[] f : FEEDS) if (f[0].equals(i.getAction())) src = f[1];
         if (src == null) return;
+        if (CarMedia.stockMode(i.getAction()) != 0 && !CarMedia.isCurrentSource(ctx, i.getAction())) return;   // not playing
+        CarMedia.stockTitle(i);
         Bundle x = i.getExtras();
         Log.i(TAG, "feed " + i.getAction() + " " + (x == null ? "{}" : keysOf(x)));
         if (src != null && !src.equals(state.source)) { state.source = src; state.art = null; state.title = null; state.artist = null; state.album = null; }
