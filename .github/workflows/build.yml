@@ -1,0 +1,43 @@
+name: Build Korean ccNC
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Tools (Android build-tools + apktool)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;34.0.0" >/dev/null
+          echo "ANDROID_BUILD_TOOLS=$ANDROID_HOME/build-tools/34.0.0" >> "$GITHUB_ENV"
+          mkdir -p .tools
+          curl -fsSL -o .tools/apktool.jar \
+            https://github.com/iBotPeaches/Apktool/releases/download/v2.10.0/apktool_2.10.0.jar
+      - name: Signing key (self-contained, no secret)
+        run: |
+          umask 077
+          openssl req -x509 -newkey rsa:2048 -nodes -keyout "$RUNNER_TEMP/key.pem" -out "$RUNNER_TEMP/cert.pem" \
+            -days 10000 -sha256 -subj "/CN=ccnc-kr"
+          echo "SIGN_KEY=$RUNNER_TEMP/key.pem" >> "$GITHUB_ENV"
+          echo "SIGN_CERT=$RUNNER_TEMP/cert.pem" >> "$GITHUB_ENV"
+      - name: Translate & package
+        run: sh translate.sh
+      - name: Clean key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.pem"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ccnc-gen5w-KR-usb
+          path: out/ccnc-gen5w-KR-usb.zip
+      - name: Release
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          tag="kr-${{ github.run_number }}"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "ccNC 한글판 $tag" \
+            --notes "공식 ccNC를 한글화한 빌드. ccnc-gen5w-KR-usb.zip 을 FAT32 USB 루트에 풀고 NEMESIS 설치. 기존 ccNC는 먼저 삭제 필요." \
+            out/ccnc-gen5w-KR-usb.zip || echo "release skipped"
