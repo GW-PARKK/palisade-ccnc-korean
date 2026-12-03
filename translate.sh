@@ -1,0 +1,43 @@
+#!/bin/sh
+# 공식 ccNC(JacobPantuso)를 받아 ko_strings.json 으로 12개 앱을 한글화하고,
+# 재서명 후 NEMESIS USB 패키지로 다시 묶습니다.
+#   필요: apktool.jar, ANDROID_BUILD_TOOLS(apksigner,zipalign), SIGN_KEY(RSA PEM), SIGN_CERT(cert PEM)
+# 결과: out/ccnc-gen5w-KR-usb.zip
+set -e
+HERE=$(cd "$(dirname "$0")" && pwd)
+CCNC_VER=${CCNC_VER:-2.0.6}
+APKTOOL=${APKTOOL:-$HERE/.tools/apktool.jar}
+BT=$ANDROID_BUILD_TOOLS
+SIGN_KEY=${SIGN_KEY:?}; SIGN_CERT=${SIGN_CERT:?}
+OUT=$HERE/out; W=$OUT/w
+rm -rf "$W"; mkdir -p "$W" "$OUT"
+
+echo "== 공식 ccNC $CCNC_VER 내려받기"
+curl -fsSL -o "$W/ccnc.zip" \
+  "https://github.com/JacobPantuso/ccnc-gen5w/releases/download/v$CCNC_VER/ccnc.gen5w-$CCNC_VER-nemesis.zip"
+mkdir -p "$W/src"; unzip -q "$W/ccnc.zip" -d "$W/src"
+mkdir -p "$W/pkg"; unzip -q "$W/src/packages/ccnc.gen5w.zip" -d "$W/pkg"
+
+openssl pkcs8 -topk8 -nocrypt -inform PEM -outform DER -in "$SIGN_KEY" -out "$W/key.pk8"
+
+echo "== 12개 앱 한글 패치 + 재서명"
+for apk in "$W/pkg/files/apks/"*.apk; do
+  name=$(basename "$apk" .apk)
+  java -jar "$APKTOOL" d -f -o "$W/dec/$name" "$apk" >/dev/null 2>&1
+  python3 "$HERE/patch_strings.py" "$W/dec/$name" "$HERE/ko_strings.json" | sed "s/^/  $name: /"
+  java -jar "$APKTOOL" b -f "$W/dec/$name" -o "$W/u.apk" >/dev/null 2>&1
+  "$BT/zipalign" -f 4 "$W/u.apk" "$W/a.apk"
+  "$BT/apksigner" sign --min-sdk-version 19 --v1-signing-enabled true --v2-signing-enabled false \
+    --v3-signing-enabled false --key "$W/key.pk8" --cert "$SIGN_CERT" --out "$apk" "$W/a.apk"
+done
+rm -f "$W/key.pk8"
+
+echo "== 버전 올리고 재패키징"
+sed -i "s/^package-version=$CCNC_VER/package-version=$CCNC_VER-kr/" "$W/pkg/NEMESIS.data"
+mkdir -p "$W/usb/packages"
+(cd "$W/pkg" && zip -q -r -X "$W/usb/packages/ccnc.gen5w.zip" .)
+cp "$W/src/NEMESIS.data" "$W/usb/NEMESIS.data"
+rm -f "$OUT/ccnc-gen5w-KR-usb.zip"
+(cd "$W/usb" && zip -q -r -X "$OUT/ccnc-gen5w-KR-usb.zip" NEMESIS.data packages)
+ls -l "$OUT/ccnc-gen5w-KR-usb.zip"
+echo "완료: out/ccnc-gen5w-KR-usb.zip"
