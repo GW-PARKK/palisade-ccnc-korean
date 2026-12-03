@@ -8,7 +8,6 @@
 
 ## 내려받기
 **[최신 릴리스](../../releases/latest)의 `ccnc-gen5w-KR-src-usb.zip`** 을 받으세요.
-⛔ `kr-1`~`kr-3` 릴리스는 버전 표기 문제로 NEMESIS가 설치를 거부하므로 쓰지 마세요.
 
 ## 동작 방식
 - `ccnc/`에 있는 **공식 ccNC v2.0.6 소스**로 앱 12개를 빌드 → `ko_strings.json` 사전으로 한글 적용 →
