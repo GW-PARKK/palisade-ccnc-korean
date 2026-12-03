@@ -48,6 +48,23 @@ A, B = scan(o), scan(n)
 row("클래스", A[0], B[0]); row("메서드", A[1], B[1]); row("문자열", A[2], B[2])
 same = sum(1 for c in A[3] if B[3].get(c) == A[3][c])
 print(f"  코드까지 같은 클래스(참고): {same}/{len(A[3])}")
+# 같은 문자열이 코드에 나오는 횟수가 다르면 어느 메서드인지 보여 줍니다.
+def places(d):
+    out = {}
+    for b, _, fs in os.walk(d):
+        for f in fs:
+            if "smali" not in b or not f.endswith(".smali"): continue
+            m = ""
+            for l in open(os.path.join(b, f), encoding="utf-8"):
+                if l.startswith(".method"): m = l.split()[-1]
+                k = re.search(r'const-string(?:/jumbo)? \S+, (".*")$', l.rstrip("\n"))
+                if k: out.setdefault(k.group(1), []).append(f[:-6] + "." + m)
+    return out
+P, Q = places(o), places(n)
+ko = {'"' + k + '"' for k in __import__("json").load(open(os.path.join(root, "ko_strings.json"), encoding="utf-8"))}
+for k in sorted(ko & set(P) & set(Q)):
+    if len(P[k]) != len(Q[k]):
+        print(f"  횟수 다름 {k}: 공식 {len(P[k])} {sorted(P[k])} / 빌드 {len(Q[k])} {sorted(Q[k])}")
 r = []
 for d in (o, n):
     out = subprocess.run([sys.executable, os.path.join(root, "patch_strings.py"), d, os.path.join(root, "ko_strings.json")],
