@@ -70,6 +70,7 @@ public final class VolumeOsdService extends Service {
     private boolean topAttached;
     private final Runnable topCloser = new Runnable() { @Override public void run() { detachTop(); } };
     private NowPlaying np;
+    private MapNowPlaying mapBar;
     private PhoneInfo phoneInfo;
     private long startedAt;
     private String lastTrackKey;
@@ -230,7 +231,7 @@ public final class VolumeOsdService extends Service {
         h.removeCallbacksAndMessages(null); if (pollH != null) pollH.removeCallbacksAndMessages(null);
         if (pollThread != null) pollThread.quit();
         removeVolWindow(); detachTop();
-        if (np != null) np.stop(); if (phoneInfo != null) phoneInfo.stop();
+        if (mapBar != null) mapBar.stop(); if (np != null) np.stop(); if (phoneInfo != null) phoneInfo.stop();
         super.onDestroy();
     }
 
@@ -242,8 +243,9 @@ public final class VolumeOsdService extends Service {
         top = new TopView(this);
         startedAt = System.currentTimeMillis();
         np = new NowPlaying(this, new NowPlaying.Listener() {
-            @Override public void onNowPlaying(NowPlaying n) { onTrack(n); }
+            @Override public void onNowPlaying(NowPlaying n) { onTrack(n); if (mapBar != null) mapBar.onTrack(); }
         });
+        try { mapBar = new MapNowPlaying(this, np); mapBar.start(); } catch (Throwable t) { Log.w(TAG, "map bar off", t); }
         np.start();
         phoneInfo = new PhoneInfo(this, new PhoneInfo.Listener() {
             @Override public void onPhoneChanged() { scheduleConn(); }

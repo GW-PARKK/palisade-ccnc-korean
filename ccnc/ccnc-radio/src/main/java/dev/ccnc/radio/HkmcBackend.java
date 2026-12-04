@@ -13,6 +13,8 @@ import com.hkmc.media.MicomRadioListener;
 import com.hkmc.media.MicomRadioManager;
 import com.hkmc.media.MicomRadioStatus;
 
+import dev.ccnc.common.CarMedia;
+
 /**
  * The unit's tuner, through the same framework class the stock radio app uses
  * ({@code com.hkmc.media.MicomRadioManager}, in the bootclasspath: the classes here are
@@ -33,9 +35,11 @@ final class HkmcBackend implements Radio.Backend {
 
     private final MicomRadioListener listener = new MicomRadioListener() {
         @Override public void onMicomRadioStatusChanged(MicomRadioStatus s) {
-            boolean moved = s.mFrequency != state.frequency || s.mBand != state.band;
+            // The device tells the band, as in the stock radio: mBand keeps the last band's number (AM 1013 came as FM).
+            int band = s.mDeviceID == Radio.AM1 ? Radio.KIND_AM : s.mDeviceID == Radio.FM1 || s.mDeviceID == Radio.FM2 ? Radio.KIND_FM : s.mBand;
+            boolean moved = s.mFrequency != state.frequency || band != state.band;
             state.live = true;
-            state.band = s.mBand;
+            state.band = band;
             state.frequency = s.mFrequency;
             state.preset = s.mPresetNumber;
             state.signal = s.mSignalStrength;
@@ -44,7 +48,7 @@ final class HkmcBackend implements Radio.Backend {
             state.af = s.mIsAFOn;
             state.step50 = s.mIsFMStep50KHz;
             if (moved) { state.albumArt = null; state.station = ""; state.text = ""; }
-            Log.i(TAG, "status band=" + s.mBand + " freq=" + s.mFrequency + " preset=" + s.mPresetNumber + " sig=" + s.mSignalStrength);
+            Log.i(TAG, "status device=" + s.mDeviceID + " band=" + s.mBand + " freq=" + s.mFrequency + " preset=" + s.mPresetNumber + " sig=" + s.mSignalStrength);
             emit();
         }
 
@@ -104,8 +108,11 @@ final class HkmcBackend implements Radio.Backend {
             mgr = new MicomRadioManager(ctx);
             mgr.addListener(listener);
             try { ctx.registerReceiver(feed, new android.content.IntentFilter("com.hkmc.radio.widgetupdate")); } catch (Throwable ignored) { }
-            mgr.requestRadioStatus(Radio.FM1, true);
-            mgr.requestRadioStatus(Radio.AM1, true);
+            // Only the band that plays. The service takes the last band asked for as the current one: asking for AM after
+            // FM made it file the FM seek's result under AM and send no more FM updates (the display froze).
+            int mode = CarMedia.currentMode(ctx);
+            if (!CarMedia.isRadioMode(mode)) mode = CarMedia.lastRadioMode(ctx);
+            mgr.requestRadioStatus(mode == CarMedia.MODE_AM ? Radio.AM1 : Radio.FM1, true);
         } catch (Throwable t) {
             Log.w(TAG, "tuner service unavailable", t);
             state.error = "The radio service didn't accept this app. Use the stock Radio.";

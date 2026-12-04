@@ -40,12 +40,12 @@ jobs:
           openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha256
       - name: Translate, sign, package
         env:
-          # 한글판 번호 = 102 + 실행 번호(107, 108은 시험용으로 써서 건너뜀). 이 워크플로 파일 이름을 바꾸면 번호가 처음으로 돌아가니 바꾸지 마세요.
+          # 한글판 번호 = 104 + 실행 번호(107, 108, 111, 112는 시험용으로 써서 건너뜀). 이 워크플로 파일 이름을 바꾸면 번호가 처음으로 돌아가니 바꾸지 마세요.
           RUN: ${{ github.run_number }}
         run: |
           export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" APKTOOL="$RUNNER_TEMP/apktool.jar"
           export SIGN_KEY="$RUNNER_TEMP/key.pem" SIGN_CERT="$RUNNER_TEMP/cert.pem"
-          export SRC_APKS="$PWD/out/source/apk" KR_REV=$((102 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
+          export SRC_APKS="$PWD/out/source/apk" KR_REV=$((104 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
           sh translate.sh
           echo "PKG_VER=$(unzip -p out/w/usb/packages/ccnc.gen5w.zip NEMESIS.data | sed -n 's/^package-version=//p')" >> "$GITHUB_ENV"
       - name: Verify package
@@ -68,17 +68,13 @@ jobs:
           공식 ccNC 2.0.6 소스로 빌드한 한글판입니다. 설정·홈·미디어·라디오·날씨·내비를 더 뉴 팰리세이드(LX2PE) 한국형 순정에 맞춰 고쳤습니다.
 
           **바뀐 점**
-          - 내비게이션: 순정 내비에 등록한 집, 회사, 즐겨찾기를 불러옵니다. 집이나 회사를 누르면 바로 길 안내를 시작합니다.
-          - 내비게이션 검색: 한글 자판(두벌식) 추가
-          - 내비게이션: '지도' 타일이 지도를 연 뒤 검색/경로 화면으로 넘어갈 수 있던 문제 수정
-          - 전화: 연락처와 통화 기록이 0건으로 나오던 문제 수정
-          - 오른쪽 아래 음악 정보가 잠깐 나왔다가 사라지던 문제 수정
-          - 홈 인사말의 이름 뒤에 '님' 추가
-          - NEMESIS 설치 목록에 `ccNC for Gen5W By PKW`로 표시
+          - 라디오: 탐색 버튼을 누른 뒤 채널 표시가 멈추던 문제 수정
+          - 라디오: FM을 듣는데 AM 주파수가 FM처럼 표시될 수 있던 문제 수정
+          - 지도 하단바용 음악 정보 추가: 별도의 지도 테마가 설치된 차에서만 켜집니다. 이 파일만 설치하면 순정 지도는 바뀌지 않습니다.
 
-          **실차(LX2PE) 확인:** 집·회사 불러오기, 한글 검색, 전화, 음악 정보, 운전 스타일 연동, 공조, 라디오·미디어 소리와 채널, 날씨, 후방 카메라. '지도' 타일은 에뮬레이터에서만 확인했습니다.
+          **실차(LX2PE) 확인:** 집·회사 불러오기, 한글 검색, 전화, 음악 정보, 운전 스타일 연동, 공조, 라디오 탐색과 채널 표시, 미디어 소리, 날씨, 후방 카메라. '지도' 타일은 에뮬레이터에서만 확인했습니다.
 
-          `2.0.6.107`과 `2.0.6.108`은 시험용이라 공개하지 않았습니다.
+          `2.0.6.107`, `108`, `111`, `112`는 시험용이라 공개하지 않았습니다.
 
           **설치**
           1. NEMESIS 매니저에서 기존 ccNC 삭제 → 헤드유닛 재시작 (이 저장소의 `v2.0.6.x` 한글판이 이미 깔려 있으면 생략)
