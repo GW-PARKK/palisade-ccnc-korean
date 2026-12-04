@@ -59,7 +59,7 @@
 
 ### 크리스마스 겨울밤
 
-배경과 카드 그림 8장(트리, 눈사람, 스노볼, 달과 썰매, 선물, 오두막, 등불, 방울)을 모두 코드로 직접 그린 내장 테마입니다.
+배경과 카드 그림 20장(트리, 눈사람, 스노볼, 달과 썰매, 선물, 오두막, 등불, 방울, 벽난로, 생강 쿠키, 지팡이 사탕, 종, 순록, 산타, 오로라, 코코아, 리스, 눈 결정, 펭귄, 장난감 기차)을 모두 코드로 직접 그린 내장 테마입니다.
 
 <table>
 <tr>
@@ -93,7 +93,7 @@
 <td><img src="docs/screenshots/nebula-quick.jpg" alt="퀵 컨트롤"><br>퀵 컨트롤(홈에서 위쪽을 쓸어내림)</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/christmas-menu3.jpg" alt="크리스마스 홈 메뉴 셋째 쪽"><br>크리스마스: 홈 메뉴 셋째 쪽</td>
+<td><img src="docs/screenshots/christmas-cards.jpg" alt="크리스마스 카드 그림 20장"><br>크리스마스: 카드 그림 20장</td>
 <td><img src="docs/screenshots/christmas-select.jpg" alt="테마 고르기"><br>테마 고르기</td>
 </tr>
 </table>

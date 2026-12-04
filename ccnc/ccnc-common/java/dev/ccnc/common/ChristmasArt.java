@@ -19,7 +19,7 @@ import java.util.Random;
 
 /**
  * 한글판: 크리스마스 테마의 그림. 그림 파일 없이 전부 코드로 그린다.
- * 배경은 눈 덮인 산골 마을의 밤(1920x720), 카드 그림은 트리·눈사람·스노볼 같은 여덟 장면이다.
+ * 배경은 눈 덮인 산골 마을의 밤(1920x720), 카드 그림은 트리·산타·벽난로·펭귄 같은 스무 장면이다.
  */
 public final class ChristmasArt {
     private ChristmasArt() {}
@@ -27,7 +27,7 @@ public final class ChristmasArt {
     /** 홈의 배경과 카드 그림, 그리고 글자가 많은 앱 화면에 까는 배경(마을 없이 하늘과 산만)의 이름. */
     public static final String NAME = "christmas", SKY = "christmas_sky";
 
-    static final int CARDS = 8;
+    static final int CARDS = 20;
     private static final int CW = 280, CH = 504;
     private static final int GOLD = 0xFFFFD27A, RED = 0xFFC8323C;
 
@@ -216,13 +216,18 @@ public final class ChristmasArt {
 
     // ---- 카드 ----
 
+    /** 앱 이름에 든 말과 장면. 위에서부터 처음 맞는 것을 쓴다. 홈의 기본 순서에서 가까운 앱끼리는 겹치지 않는다. */
+    private static final Object[][] SCENES = {
+            {"manual", 6}, {"projection", 19}, {"dipo", 18}, {"carplay", 18}, {"payment", 4}, {"notification", 11}, {"iot", 5},
+            {"valet", 10}, {"climate", 8}, {"weather", 17}, {"profile", 13}, {"bluelink", 11}, {"nature", 14}, {"quiet", 2}, {"talk", 15},
+            {"dvrs", 17}, {"voice", 6}, {"memo", 6}, {"phone", 2}, {"dial", 2}, {"btaudio", 10}, {"usbmusic", 9}, {"streaming", 18},
+            {"genie", 18}, {"melon", 9}, {"video", 12}, {"dmb", 16}, {"radio", 7}, {"media", 0}, {"music", 0}, {"navi", 3},
+            {"setting", 1}, {"hev", 12}, {".ev", 12}, {"nemesis", 19}, {"favmenu", 16}};
+
     /** 앱마다 어울리는 장면. 정하지 않은 앱은 이름으로 나눠 늘 같은 장면이 나온다. */
     static int cardFor(String key) {
         String k = key.toLowerCase(java.util.Locale.US);
-        String[][] m = {{"manual", "profile", "bluelink", "payment", "projection", "carplay"}, {"setting"}, {"phone", "dial", "iot"}, {"navi", "search"},
-                {"climate", "weather", "valet"}, {"memo", "voice", "quiet", "nature"}, {"radio", "dmb", "video", "vrm"}, {"media", "music", "genie", "melon", "talk"}};
-        int[] to = {4, 1, 2, 3, 5, 6, 7, 0};
-        for (int i = 0; i < m.length; i++) for (String s : m[i]) if (k.contains(s)) return to[i];
+        for (Object[] s : SCENES) if (k.contains((String) s[0])) return (Integer) s[1];
         return (k.hashCode() & 0x7fffffff) % CARDS;
     }
 
@@ -230,7 +235,7 @@ public final class ChristmasArt {
         Bitmap b = Bitmap.createBitmap(CW, CH, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         Random r = new Random(40 + n);
-        boolean warm = n == 4 || n == 6 || n == 7;                     // 실내 장면은 따뜻한 불빛, 나머지는 바깥의 밤
+        boolean warm = " 4 6 7 8 9 10 11 15 16 19 ".contains(" " + n + " ");               // 실내 장면은 따뜻한 불빛, 나머지는 바깥의 밤
         Paint p = paint(0);
         p.setShader(new LinearGradient(0, 0, 0, CH, warm ? 0xFF2B1714 : 0xFF0A1733, warm ? 0xFF140B10 : 0xFF22406F, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, CW, CH, p);
@@ -250,7 +255,19 @@ public final class ChristmasArt {
             case 5: snowGround(c, r); pine(c, 40, 290, 150, 0xFF0C1A34, 0xFF6F8DBE); pine(c, 246, 296, 180, 0xFF0C1A34, 0xFF6F8DBE);
                 house(c, 140, 300, 130, 1); break;
             case 6: lantern(c); break;
-            default: baubles(c);
+            case 7: baubles(c); break;
+            case 8: fireplace(c, r); break;
+            case 9: gingerbread(c); break;
+            case 10: canes(c); break;
+            case 11: bells(c); break;
+            case 12: snowGround(c, r); reindeer(c); break;
+            case 13: snowGround(c, r); santa(c); break;
+            case 14: aurora(c); break;
+            case 15: cocoa(c); break;
+            case 16: wreath(c, r); break;
+            case 17: snowflakes(c, r); break;
+            case 18: snowGround(c, r); penguin(c); break;
+            default: train(c);
         }
         if (!warm) {
             p = paint(0);
@@ -465,6 +482,481 @@ public final class ChristmasArt {
         c.drawRoundRect(new RectF(x - r * 0.2f, y - r * 1.18f, x + r * 0.2f, y - r * 0.92f), 3, 3, l);
         glow(c, x - r * 0.38f, y - r * 0.42f, r * 0.42f, 0xD0FFFFFF);
         for (int i = -2; i <= 2; i++) twinkle(c, x + i * r * 0.34f, y + r * 0.24f + (i % 2 == 0 ? 0 : r * 0.12f), r * 0.14f, 190);
+    }
+
+    private static Paint line(int color, float w) {
+        Paint l = paint(color);
+        l.setStyle(Paint.Style.STROKE); l.setStrokeWidth(w); l.setStrokeCap(Paint.Cap.ROUND); l.setStrokeJoin(Paint.Join.ROUND);
+        return l;
+    }
+
+    private static Paint grad(float x0, float y0, float x1, float y1, int a, int b) {
+        Paint p = paint(0);
+        p.setShader(new LinearGradient(x0, y0, x1, y1, a, b, Shader.TileMode.CLAMP));
+        return p;
+    }
+
+    private static void oval(Canvas c, float x, float y, float rx, float ry, float deg, Paint p) {
+        c.save(); c.rotate(deg, x, y); c.drawOval(new RectF(x - rx, y - ry, x + rx, y + ry), p); c.restore();
+    }
+
+    /** 인물 앞에 쌓인 눈. 아래쪽을 자연스럽게 가린다. */
+    private static void frontSnow(Canvas c, float y) {
+        Path g = new Path();
+        g.moveTo(0, y); g.cubicTo(70, y - 18, 190, y + 14, CW, y - 8); g.lineTo(CW, CH); g.lineTo(0, CH); g.close();
+        c.drawPath(g, grad(0, y - 12, 0, y + 110, 0xFFB4C8EA, 0xFF2B4778));
+    }
+
+    /** 벽난로와 양말. */
+    private static void fireplace(Canvas c, Random r) {
+        c.drawColor(0xFF1E0F10);
+        int[] brick = {0xFF4A251F, 0xFF542B23, 0xFF43211D, 0xFF5C3128};
+        for (int y = 0; y * 20 < CH; y++) for (int x = -1; x < 7; x++)
+            c.drawRoundRect(new RectF(x * 46 + (y % 2) * 23 + 1.5f, y * 20 + 1.5f, x * 46 + (y % 2) * 23 + 44.5f, y * 20 + 18.5f), 2, 2, paint(brick[r.nextInt(4)]));
+        glow(c, 140, 250, 230, 0x80FF9A3C);
+        c.drawRect(40, 108, 240, 300, grad(40, 0, 240, 0, 0xFFD8C8B4, 0xFFA08C7C));
+        c.drawRect(40, 108, 240, 116, paint(0x40000000));
+        Path hole = new Path();
+        hole.moveTo(74, 300); hole.lineTo(74, 190); hole.quadTo(140, 136, 206, 190); hole.lineTo(206, 300); hole.close();
+        c.drawPath(hole, grad(0, 150, 0, 300, 0xFF140A0A, 0xFF5A2410));
+        glow(c, 140, 262, 76, 0xE0FF8A2A);
+        Paint wood = grad(0, 268, 0, 292, 0xFF7A4A2A, 0xFF3A1E12);
+        c.save(); c.rotate(9, 140, 280); c.drawRoundRect(new RectF(92, 272, 188, 288), 8, 8, wood); c.restore();
+        c.save(); c.rotate(-9, 140, 280); c.drawRoundRect(new RectF(92, 274, 188, 290), 8, 8, wood); c.restore();
+        float[][] f = {{140, 276, 74}, {116, 278, 46}, {165, 278, 52}, {140, 278, 50}, {118, 279, 26}, {163, 279, 30}, {140, 279, 26}};
+        int[] fc = {0xFFF2701E, 0xFFF2701E, 0xFFF2701E, 0xFFFFB63C, 0xFFFFB63C, 0xFFFFB63C, 0xFFFFF0B4};
+        for (int i = 0; i < f.length; i++) flame(c, f[i][0], f[i][1], f[i][2], fc[i]);
+        c.drawRoundRect(new RectF(22, 92, 258, 110), 4, 4, grad(0, 92, 0, 110, 0xFF8A5634, 0xFF4E2C1C));
+        tree(c, 62, 92, 66, r, 0.7f);
+        for (int i = 0; i < 3; i++) {                                  // 선반 위의 초
+            float x = 178 + i * 24, t = 70 - (i % 2) * 14;
+            c.drawRoundRect(new RectF(x - 6, t, x + 6, 92), 2, 2, grad(x - 6, 0, x + 6, 0, 0xFFFFF4DC, 0xFFD8BC94));
+            glow(c, x, t - 8, 22, 0xC0FFD070);
+            flame(c, x, t, 15, 0xFFFFF4C8);
+        }
+        stocking(c, 92, 108, 38, RED);
+        stocking(c, 144, 108, 38, 0xFF23654E);
+        stocking(c, 196, 108, 38, RED);
+    }
+
+    private static void flame(Canvas c, float x, float y, float h, int col) {
+        Path p = new Path();
+        p.moveTo(x, y - h); p.cubicTo(x + h * 0.10f, y - h * 0.6f, x + h * 0.40f, y - h * 0.45f, x + h * 0.28f, y - h * 0.08f);
+        p.quadTo(x, y + h * 0.10f, x - h * 0.28f, y - h * 0.08f); p.cubicTo(x - h * 0.42f, y - h * 0.42f, x - h * 0.06f, y - h * 0.6f, x, y - h); p.close();
+        c.drawPath(p, paint(col));
+    }
+
+    private static void stocking(Canvas c, float x, float y, float s, int col) {
+        Path p = new Path();
+        p.moveTo(x - s * 0.28f, y + s * 0.15f); p.lineTo(x + s * 0.28f, y + s * 0.15f); p.lineTo(x + s * 0.28f, y + s * 0.95f);
+        p.quadTo(x + s * 0.28f, y + s * 1.38f, x - s * 0.2f, y + s * 1.40f); p.quadTo(x - s * 0.80f, y + s * 1.42f, x - s * 0.76f, y + s * 1.14f);
+        p.quadTo(x - s * 0.70f, y + s * 0.94f, x - s * 0.28f, y + s * 0.90f); p.close();
+        c.save(); c.translate(3, 4); c.drawPath(p, paint(0x50000000)); c.restore();
+        c.drawPath(p, paint(col));
+        c.save(); c.clipPath(p); c.drawCircle(x - s * 0.80f, y + s * 1.22f, s * 0.34f, paint(0xFFF2E6D2)); c.drawCircle(x + s * 0.32f, y + s * 1.30f, s * 0.30f, paint(0xFFF2E6D2)); c.restore();
+        c.drawRoundRect(new RectF(x - s * 0.36f, y, x + s * 0.36f, y + s * 0.30f), s * 0.1f, s * 0.1f, paint(0xFFF8F0E2));
+    }
+
+    /** 생강 쿠키. */
+    private static void gingerbread(Canvas c) {
+        glow(c, 140, 180, 190, 0x58FFB868);
+        c.drawOval(new RectF(54, 288, 226, 314), paint(0x70000000));
+        for (int k = 0; k < 2; k++) {                                  // 어두운 테두리를 먼저, 그 위에 반죽
+            float g = k == 0 ? 5 : 0;
+            Paint l = line(0xFF000000, 38 + g * 2), f = paint(0);
+            LinearGradient s = k == 0 ? new LinearGradient(0, 60, 0, 300, 0xFF7A431C, 0xFF56290F, Shader.TileMode.CLAMP)
+                    : new LinearGradient(90, 60, 190, 300, 0xFFDC9850, 0xFFA8632C, Shader.TileMode.CLAMP);
+            l.setShader(s); f.setShader(s);
+            c.drawCircle(140, 108, 45 + g, f);
+            c.drawLine(82, 172, 198, 172, l);
+            c.drawRoundRect(new RectF(104 - g, 144 - g, 176 + g, 244 + g), 30, 30, f);
+            l.setStrokeWidth(40 + g * 2);
+            c.drawLine(124, 226, 110, 272, l); c.drawLine(156, 226, 170, 272, l);
+        }
+        Paint w = line(0xFFFFF8EC, 4);
+        Path z = new Path();
+        for (int d = -1; d <= 1; d += 2) {
+            z.moveTo(140 + d * 46, 156); z.quadTo(140 + d * 52, 162, 140 + d * 46, 167); z.quadTo(140 + d * 40, 172, 140 + d * 46, 177); z.quadTo(140 + d * 52, 183, 140 + d * 46, 188);
+            float x = 140 + d * 24;
+            z.moveTo(x - 18, 260); z.quadTo(x - 13, 254, x - 9, 260); z.quadTo(x - 4, 266, x, 260); z.quadTo(x + 4, 254, x + 9, 260); z.quadTo(x + 13, 266, x + 18, 260);
+        }
+        c.drawPath(z, w);
+        c.drawArc(new RectF(117, 92, 163, 134), 25, 130, false, w);
+        c.drawCircle(124, 100, 6, paint(0xFF35180C)); c.drawCircle(156, 100, 6, paint(0xFF35180C));
+        c.drawCircle(122, 98, 2, paint(0xFFFFFFFF)); c.drawCircle(154, 98, 2, paint(0xFFFFFFFF));
+        c.drawCircle(112, 116, 7, paint(0x60E8685A)); c.drawCircle(168, 116, 7, paint(0x60E8685A));
+        int[] b = {RED, 0xFF2C8060, RED};
+        for (int i = 0; i < 3; i++) { c.drawCircle(140, 180 + i * 23, 7, paint(b[i])); c.drawCircle(138, 178 + i * 23, 2.2f, paint(0xB0FFFFFF)); }
+        bow(c, 140, 158, 17, RED);
+    }
+
+    /** 지팡이 사탕. x, y는 아래 끝, dir은 고리가 굽는 쪽. 줄무늬는 사탕 위에만 칠한다. */
+    private static void cane(Canvas c, float x, float y, float h, float w, float deg, int dir) {
+        c.save();
+        c.rotate(deg, x, y);
+        float q = h * 0.20f;
+        Path p = new Path();
+        p.moveTo(x, y); p.lineTo(x, y - h + q);
+        p.arcTo(new RectF(dir > 0 ? x : x - q * 2, y - h, dir > 0 ? x + q * 2 : x, y - h + q * 2), dir > 0 ? 180 : 0, dir > 0 ? 185 : -185);
+        c.save(); c.translate(4, 5); c.drawPath(p, line(0x48000000, w)); c.restore();
+        c.saveLayer(x - h, y - h - w, x + h, y + w, null, Canvas.ALL_SAVE_FLAG);
+        c.drawPath(p, line(0xFFFFF8F0, w));
+        Paint s = paint(RED);
+        s.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+        s.setStrokeWidth(w * 0.42f);
+        for (float t = -w; t < h + w * 2; t += w * 0.95f) c.drawLine(x - h, y - t + h * 0.6f, x + h, y - t - h * 0.6f, s);
+        Paint e = line(0x38000000, w * 0.3f);
+        e.setXfermode(new android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC_ATOP));
+        c.save(); c.translate(w * 0.42f, 0); c.drawPath(p, e); c.restore();
+        e.setColor(0x80FFFFFF); e.setStrokeWidth(w * 0.14f);
+        c.save(); c.translate(-w * 0.22f, 0); c.drawPath(p, e); c.restore();
+        c.restore();
+        c.restore();
+    }
+
+    private static void canes(Canvas c) {
+        glow(c, 140, 180, 190, 0x58FFA070);
+        cane(c, 196, 286, 232, 25, -27, -1);
+        cane(c, 84, 286, 232, 25, 27, 1);
+        holly(c, 108, 224, 46, 200); holly(c, 172, 224, 46, -20);
+        Path t = new Path();
+        t.moveTo(138, 214); t.lineTo(112, 274); t.lineTo(126, 268); t.lineTo(134, 280); t.lineTo(146, 216); t.close();
+        t.moveTo(142, 214); t.lineTo(168, 274); t.lineTo(154, 268); t.lineTo(146, 280); t.lineTo(134, 216); t.close();
+        c.drawPath(t, paint(0xFFD8A23C));
+        bow(c, 140, 216, 34, GOLD);
+    }
+
+    /** 호랑가시 잎. x, y는 잎자루 쪽 끝에서 잎의 가운데로 잡는다. */
+    private static void holly(Canvas c, float x, float y, float s, float deg) {
+        c.save(); c.translate(x, y); c.rotate(deg);
+        Path p = new Path();
+        p.moveTo(-s * 0.5f, 0);
+        for (int d = -1; d <= 1; d += 2) {
+            float q = d < 0 ? -0.5f : 0.5f, e = -q;
+            for (int i = 1; i <= 4; i++) {
+                float a = q + (e - q) * i / 4f, m = q + (e - q) * (i - 0.5f) / 4f, w = i == 4 ? 0 : 0.27f;
+                p.quadTo(m * s, d * s * 0.13f, a * s, d * s * w);
+            }
+        }
+        p.close();
+        c.drawPath(p, grad(0, -s * 0.25f, 0, s * 0.25f, 0xFF3C8A64, 0xFF154034));
+        c.drawLine(-s * 0.45f, 0, s * 0.42f, 0, line(0x60D8F0D0, 1.4f));
+        c.restore();
+    }
+
+    private static void berry(Canvas c, float x, float y, float s) {
+        Paint p = paint(0);
+        p.setShader(new RadialGradient(x - s * 0.3f, y - s * 0.4f, s * 1.5f, 0xFFF4606A, 0xFF8A1420, Shader.TileMode.CLAMP));
+        c.drawCircle(x, y, s, p);
+        c.drawCircle(x - s * 0.3f, y - s * 0.35f, s * 0.22f, paint(0xC0FFFFFF));
+    }
+
+    /** 금색 종 두 개. */
+    private static void bells(Canvas c) {
+        glow(c, 140, 190, 190, 0x60FFC060);
+        bell(c, 150, 100, 150, -24);
+        bell(c, 130, 100, 150, 22);
+        holly(c, 92, 96, 66, 200); holly(c, 188, 96, 66, -20); holly(c, 140, 66, 56, -90);
+        Path t = new Path();
+        t.moveTo(134, 100); t.lineTo(116, 152); t.lineTo(130, 146); t.lineTo(138, 156); t.lineTo(146, 100); t.close();
+        c.drawPath(t, paint(0xFF9A1E2A));
+        bow(c, 140, 106, 34, RED);
+        berry(c, 128, 84, 9); berry(c, 150, 82, 9); berry(c, 139, 72, 9);
+    }
+
+    private static void bell(Canvas c, float x, float y, float h, float deg) {
+        c.save(); c.translate(x, y); c.rotate(deg);
+        Path b = new Path();
+        b.moveTo(0, 0); b.cubicTo(h * 0.26f, 0, h * 0.28f, h * 0.22f, h * 0.30f, h * 0.48f); b.quadTo(h * 0.32f, h * 0.78f, h * 0.47f, h * 0.92f);
+        b.lineTo(-h * 0.47f, h * 0.92f); b.quadTo(-h * 0.32f, h * 0.78f, -h * 0.30f, h * 0.48f); b.cubicTo(-h * 0.28f, h * 0.22f, -h * 0.26f, 0, 0, 0); b.close();
+        Paint clap = paint(0);
+        clap.setShader(new RadialGradient(-h * 0.03f, h * 0.97f, h * 0.14f, 0xFFE8B858, 0xFF6A3E10, Shader.TileMode.CLAMP));
+        c.drawCircle(0, h, h * 0.085f, clap);
+        Paint p = paint(0);
+        p.setShader(new LinearGradient(-h * 0.42f, 0, h * 0.42f, 0, new int[]{0xFF9A6420, 0xFFFFE9A8, 0xFFE0A840, 0xFF8A5418}, new float[]{0, 0.32f, 0.6f, 1}, Shader.TileMode.CLAMP));
+        c.drawPath(b, p);
+        c.drawRoundRect(new RectF(-h * 0.49f, h * 0.87f, h * 0.49f, h * 0.96f), h * 0.045f, h * 0.045f, p);
+        Paint e = line(0x60704410, 2);
+        c.drawArc(new RectF(-h * 0.30f, h * 0.50f, h * 0.30f, h * 0.64f), 10, 160, false, e);
+        c.restore();
+    }
+
+    /** 빨간 코 순록. */
+    private static void reindeer(Canvas c) {
+        glow(c, 140, 170, 170, 0x40FFC890);
+        Paint a = line(0xFFC8A070, 9);
+        for (int d = -1; d <= 1; d += 2) {
+            Path h = new Path();
+            h.moveTo(140 + d * 20, 138); h.cubicTo(140 + d * 26, 108, 140 + d * 66, 104, 140 + d * 70, 50);
+            h.moveTo(140 + d * 34, 112); h.quadTo(140 + d * 26, 92, 140 + d * 32, 66);
+            h.moveTo(140 + d * 59, 92); h.quadTo(140 + d * 80, 88, 140 + d * 92, 68);
+            c.drawPath(h, a);
+            oval(c, 140 + d * 62, 154, 27, 13, d * -18, paint(0xFF7C4C2C));
+            oval(c, 140 + d * 62, 155, 18, 7, d * -18, paint(0xFFD8A484));
+        }
+        Path body = new Path();
+        body.moveTo(104, 214); body.quadTo(70, 260, 66, 320); body.lineTo(214, 320); body.quadTo(210, 260, 176, 214); body.close();
+        c.drawPath(body, grad(0, 214, 0, 310, 0xFF80502E, 0xFF5E3820));
+        oval(c, 140, 292, 34, 48, 0, paint(0xFFC89A70));
+        Path head = new Path();
+        head.moveTo(140, 122); head.cubicTo(188, 122, 194, 168, 182, 204); head.cubicTo(174, 240, 106, 240, 98, 204); head.cubicTo(86, 168, 92, 122, 140, 122); head.close();
+        c.drawPath(head, grad(100, 122, 180, 240, 0xFFA87044, 0xFF7A4A2A));
+        oval(c, 140, 208, 36, 27, 0, paint(0xFFE4C09A));
+        for (int d = -1; d <= 1; d += 2) {
+            oval(c, 140 + d * 24, 166, 9, 11, 0, paint(0xFF1C1210));
+            c.drawCircle(140 + d * 24 - 3, 162, 3.2f, paint(0xFFFFFFFF));
+            c.drawCircle(140 + d * 34, 188, 8, paint(0x50F07A6A));
+        }
+        c.drawArc(new RectF(126, 204, 154, 224), 20, 140, false, line(0xFF6A3E28, 2.6f));
+        glow(c, 140, 196, 44, 0xC0FF4A40);
+        berry(c, 140, 196, 14);
+        c.drawRoundRect(new RectF(92, 232, 188, 256), 12, 12, paint(RED));
+        Path t = new Path(); t.moveTo(158, 246); t.lineTo(182, 244); t.lineTo(188, 294); t.lineTo(164, 296); t.close();
+        c.drawPath(t, paint(0xFFA8242E));
+        c.drawLine(166, 282, 187, 280, line(0xFFF4E4CC, 5));
+        frontSnow(c, 290);
+    }
+
+    /** 손을 흔드는 산타. */
+    private static void santa(Canvas c) {
+        glow(c, 140, 170, 180, 0x48FFD0A0);
+        c.drawLine(196, 250, 232, 190, line(0xFFB8283A, 34));            // 흔드는 팔
+        c.drawLine(225, 202, 231, 192, line(0xFFF8FAFF, 38));
+        c.drawCircle(238, 176, 16, paint(0xFF2C6A52));
+        c.drawLine(228, 178, 222, 168, line(0xFF2C6A52, 10));
+        Path body = new Path();
+        body.moveTo(140, 196); body.cubicTo(206, 196, 222, 250, 226, 330); body.lineTo(54, 330); body.cubicTo(58, 250, 74, 196, 140, 196); body.close();
+        c.drawPath(body, grad(60, 200, 220, 320, 0xFFD23A48, 0xFF8E1C2A));
+        c.drawRect(60, 278, 220, 296, paint(0xFF1C1618));
+        c.drawRoundRect(new RectF(122, 273, 158, 301), 5, 5, paint(GOLD)); c.drawRoundRect(new RectF(130, 280, 150, 294), 3, 3, paint(0xFF1C1618));
+        Path hat = new Path();
+        hat.moveTo(90, 122); hat.cubicTo(92, 70, 130, 44, 168, 52); hat.cubicTo(206, 58, 218, 92, 214, 122); hat.cubicTo(204, 106, 194, 100, 184, 100); hat.lineTo(190, 124); hat.close();
+        c.drawPath(hat, grad(90, 50, 200, 124, 0xFFE0404E, 0xFF9A1E2C));
+        snowball(c, 214, 130, 15);
+        c.drawCircle(140, 148, 48, grad(100, 100, 180, 196, 0xFFFFDCC0, 0xFFE8AC8C));
+        Paint w = paint(0);
+        w.setShader(new LinearGradient(0, 150, 0, 256, 0xFFFFFFFF, 0xFFC4D2EA, Shader.TileMode.CLAMP));
+        Path beard = new Path();
+        beard.moveTo(90, 142); beard.cubicTo(84, 200, 104, 250, 140, 256); beard.cubicTo(176, 250, 196, 200, 190, 142);
+        beard.quadTo(180, 174, 140, 168); beard.quadTo(100, 174, 90, 142); beard.close();
+        c.drawPath(beard, w);
+        for (int d = -1; d <= 1; d += 2) {
+            c.drawCircle(140 + d * 20, 144, 5, paint(0xFF241A1C)); c.drawCircle(140 + d * 20 - 1.6f, 142, 1.7f, paint(0xFFFFFFFF));
+            c.drawCircle(140 + d * 32, 158, 9, paint(0x60F0707A));
+            oval(c, 140 + d * 20, 131, 10, 4, d * 8, paint(0xFFFFFFFF));
+            Path m = new Path();
+            m.moveTo(140, 166); m.cubicTo(140 + d * 16, 156, 140 + d * 34, 164, 140 + d * 44, 178); m.cubicTo(140 + d * 28, 186, 140 + d * 8, 186, 140, 174); m.close();
+            c.drawPath(m, paint(0xFFFFFFFF));
+            c.drawPath(m, line(0x285070A0, 1.4f));
+        }
+        oval(c, 140, 188, 8, 6, 0, paint(0xFFA83A40));
+        c.drawCircle(140, 160, 9, paint(0xFFEE9480));
+        c.drawRoundRect(new RectF(82, 104, 198, 130), 13, 13, w = paint(0xFFF6F9FF));
+        c.drawRoundRect(new RectF(82, 119, 198, 130), 6, 6, paint(0x24506C9C));
+        frontSnow(c, 300);
+    }
+
+    /** 오로라 아래의 텐트. */
+    private static void aurora(Canvas c) {
+        int[][] col = {{0x50F0A8, 0x7A6CF0}, {0x46E0D0, 0xB060E0}};
+        for (int k = 0; k < 2; k++) for (int x = 0; x < CW; x += 2) {
+            float u = x / (float) CW;
+            float b = 176 - k * 46 + (float) Math.sin(u * 5.2 + k * 2.1) * 26 + (float) Math.sin(u * 13 + k) * 7;
+            float h = 108 + (float) Math.sin(u * 9 + k * 3) * 26 + noise(u * 26 + k * 9, 3) * 34;
+            int a = (int) ((k == 0 ? 170 : 110) * (0.55f + 0.45f * noise(u * 34 + k * 5, 8)));
+            Paint p = paint(0);
+            p.setShader(new LinearGradient(0, b - h, 0, b + 10, new int[]{col[k][1], Palette.alpha(col[k][1], a / 3), Palette.alpha(col[k][0], a), col[k][0]},
+                    new float[]{0, 0.4f, 0.88f, 1}, Shader.TileMode.CLAMP));
+            c.drawRect(x, b - h, x + 2, b + 10, p);
+        }
+        glow(c, 140, 250, 170, 0x4050E0B0);
+        Path m = new Path();
+        m.moveTo(0, 252); m.lineTo(44, 208); m.lineTo(78, 236); m.lineTo(126, 190); m.lineTo(176, 238); m.lineTo(226, 202); m.lineTo(CW, 244); m.lineTo(CW, 320); m.lineTo(0, 320); m.close();
+        c.drawPath(m, grad(0, 190, 0, 300, 0xFF1C3A5C, 0xFF12244A));
+        for (int i = 0; i < 12; i++) pine(c, i * 26 - 4, 276, 44 + (i * 29) % 40, 0xFF0A1830, 0xFF2C5468);
+        frontSnow(c, 270);
+        glow(c, 140, 286, 110, 0x90FFB050);
+        Path t = new Path(); t.moveTo(140, 216); t.lineTo(206, 300); t.lineTo(74, 300); t.close();
+        c.drawPath(t, grad(74, 0, 206, 0, 0xFFF2A03C, 0xFFB85A22));
+        Path d = new Path(); d.moveTo(140, 222); d.lineTo(160, 300); d.lineTo(120, 300); d.close();
+        c.drawPath(d, paint(0xFFFFF0B8));
+        Path flap = new Path(); flap.moveTo(140, 222); flap.lineTo(120, 300); flap.lineTo(108, 300); flap.close();
+        c.drawPath(flap, paint(0xFF8A4018));
+        c.drawLine(140, 216, 146, 208, line(0xFF5A3018, 3)); c.drawLine(140, 216, 134, 208, line(0xFF5A3018, 3));
+    }
+
+    /** 마시멜로를 띄운 코코아. */
+    private static void cocoa(Canvas c) {
+        glow(c, 140, 200, 190, 0x5CFFB060);
+        c.drawOval(new RectF(40, 278, 250, 312), paint(0x70000000));
+        for (int i = 0; i < 3; i++) {                                  // 김
+            float x = 104 + i * 30, y = 128 - (i % 2) * 14;
+            Path s = new Path(); s.moveTo(x, y); s.cubicTo(x - 18, y - 24, x + 18, y - 40, x, y - 70);
+            c.drawPath(s, line(0x2CFFF4E0, 11)); c.drawPath(s, line(0x34FFF4E0, 5));
+        }
+        c.drawArc(new RectF(170, 184, 238, 258), -95, 190, false, line(0xFF7E1824, 19));
+        c.drawArc(new RectF(170, 184, 238, 258), -95, 190, false, line(0xFFC23040, 13));
+        cane(c, 166, 190, 132, 13, 14, 1);
+        Path cup = new Path();
+        cup.moveTo(66, 160); cup.lineTo(74, 270); cup.quadTo(78, 294, 100, 296); cup.lineTo(168, 296); cup.quadTo(190, 294, 194, 270); cup.lineTo(202, 160); cup.close();
+        Paint p = paint(0);
+        p.setShader(new LinearGradient(66, 0, 202, 0, new int[]{0xFF9A1E2C, 0xFFE04A58, 0xFFC8303E, 0xFF84182A}, new float[]{0, 0.28f, 0.62f, 1}, Shader.TileMode.CLAMP));
+        Path back = new Path(); back.addOval(new RectF(66, 144, 202, 178), Path.Direction.CW);
+        c.drawPath(cup, p);
+        c.drawPath(back, paint(0xFFF2D8C8));
+        Path in = new Path(); in.addOval(new RectF(72, 148, 196, 175), Path.Direction.CW);
+        c.drawPath(in, grad(72, 0, 196, 0, 0xFF5C3018, 0xFF8A5230));
+        cane(c, 160, 168, 112, 13, 14, 1);
+        float[][] mm = {{92, 152, -12}, {116, 158, 14}, {138, 150, -6}, {110, 144, 24}};
+        for (float[] q : mm) {
+            c.save(); c.rotate(q[2], q[0] + 11, q[1]);
+            c.drawRoundRect(new RectF(q[0], q[1] - 11, q[0] + 23, q[1] + 8), 6, 6, grad(0, q[1] - 11, 0, q[1] + 8, 0xFFFFFFFF, 0xFFE8D2C4));
+            c.restore();
+        }
+        flake(c, 134, 234, 32, 4, 0xFFFFF4EC);
+    }
+
+    /** 문에 건 리스. */
+    private static void wreath(Canvas c, Random r) {
+        for (int i = 0; i < 6; i++) {
+            c.drawRect(i * 47, 0, i * 47 + 47, CH, grad(i * 47, 0, i * 47 + 47, 0, 0xFF6A3A26, 0xFF4C2618));
+            c.drawRect(i * 47 + 45, 0, i * 47 + 47, CH, paint(0xFF24100C));
+            for (int j = 0; j < 4; j++) { float x = i * 47 + 6 + r.nextFloat() * 32, y = r.nextFloat() * 420; c.drawLine(x, y, x + 1, y + 50 + r.nextFloat() * 60, line(0x30200C08, 1.6f)); }
+        }
+        glow(c, 140, 170, 200, 0x60FFB868);
+        float cx = 140, cy = 168;
+        Paint sh = line(0x58000000, 46);
+        c.drawCircle(cx + 6, cy + 9, 80, sh);
+        c.drawCircle(cx, cy, 80, line(0xFF12302A, 38));
+        int[] g = {0xFF12352C, 0xFF1F4F3E, 0xFF2F6E54, 0xFF3F8664};
+        for (int i = 0; i < 1100; i++) {
+            double a = r.nextFloat() * Math.PI * 2, d = a + 0.5 + (r.nextFloat() - 0.5) * 2.0;
+            float rad = 62 + r.nextFloat() * 36, x = cx + (float) Math.cos(a) * rad, y = cy + (float) Math.sin(a) * rad, s = 10 + r.nextFloat() * 12;
+            c.drawLine(x, y, x + (float) Math.cos(d) * s, y + (float) Math.sin(d) * s, line(g[Math.min(3, r.nextInt(3) + i / 800)], 1.8f + r.nextFloat()));
+        }
+        for (int i = 0; i < 9; i++) {
+            double a = i * Math.PI * 2 / 9 + 0.35;
+            float x = cx + (float) Math.cos(a) * 80, y = cy + (float) Math.sin(a) * 80;
+            if (i % 3 == 0) bauble0(c, x, y, 13, 0xFFFFDC8C, 0xFF9A6420); else { berry(c, x - 6, y, 7); berry(c, x + 6, y + 3, 7); berry(c, x, y - 8, 7); }
+        }
+        for (int i = 0; i < 18; i++) {
+            double a = i * Math.PI * 2 / 18;
+            glow(c, cx + (float) Math.cos(a) * (i % 2 == 0 ? 92 : 68), cy + (float) Math.sin(a) * (i % 2 == 0 ? 92 : 68), 10, 0xE0FFE0A0);
+        }
+        Path t = new Path();
+        t.moveTo(134, 248); t.lineTo(104, 300); t.lineTo(120, 296); t.lineTo(130, 308); t.lineTo(148, 250); t.close();
+        t.moveTo(146, 248); t.lineTo(176, 300); t.lineTo(160, 296); t.lineTo(150, 308); t.lineTo(132, 250); t.close();
+        c.drawPath(t, paint(0xFFA8242E));
+        bow(c, 140, 250, 38, RED);
+    }
+
+    private static void bauble0(Canvas c, float x, float y, float r, int hi, int lo) {
+        Paint p = paint(0);
+        p.setShader(new RadialGradient(x - r * 0.35f, y - r * 0.4f, r * 1.45f, hi, lo, Shader.TileMode.CLAMP));
+        c.drawCircle(x, y, r, p);
+        glow(c, x - r * 0.35f, y - r * 0.4f, r * 0.5f, 0xD0FFFFFF);
+    }
+
+    /** 눈 결정. */
+    private static void flake(Canvas c, float x, float y, float s, float w, int col) {
+        Paint l = line(col, w);
+        Path p = new Path();
+        for (int i = 0; i < 6; i++) {
+            double a = Math.PI / 3 * i - Math.PI / 2;
+            float dx = (float) Math.cos(a), dy = (float) Math.sin(a);
+            p.moveTo(x, y); p.lineTo(x + dx * s, y + dy * s);
+            float[] at = {0.36f, 0.60f, 0.82f}, len = {0.20f, 0.28f, 0.17f};
+            for (int j = 0; j < 3; j++) for (int d = -1; d <= 1; d += 2) {
+                double b = a + d * Math.PI / 3.4;
+                float qx = x + dx * s * at[j], qy = y + dy * s * at[j];
+                p.moveTo(qx, qy); p.lineTo(qx + (float) Math.cos(b) * s * len[j], qy + (float) Math.sin(b) * s * len[j]);
+            }
+        }
+        c.drawPath(p, l);
+    }
+
+    private static void snowflakes(Canvas c, Random r) {
+        glow(c, 140, 168, 200, 0x7080B4FF);
+        float[][] f = {{42, 64, 24}, {236, 84, 30}, {50, 268, 30}, {232, 262, 22}, {150, 30, 15}, {262, 178, 14}, {16, 166, 15}};
+        for (float[] q : f) flake(c, q[0], q[1], q[2], q[2] * 0.09f, 0x80B4D2FF);
+        flake(c, 143, 173, 106, 9, 0x50081838);
+        flake(c, 140, 168, 106, 8, 0xFFA8CCFA);
+        flake(c, 140, 168, 104, 3.6f, 0xFFF8FCFF);
+        Path h = new Path();
+        for (int i = 0; i < 6; i++) { double a = Math.PI / 3 * i; float x = 140 + (float) Math.cos(a) * 21, y = 168 + (float) Math.sin(a) * 21; if (i == 0) h.moveTo(x, y); else h.lineTo(x, y); }
+        h.close();
+        c.drawPath(h, paint(0x909CC4F8)); c.drawPath(h, line(0xFFF8FCFF, 3));
+        twinkle(c, 140, 62, 15, 240); twinkle(c, 232, 222, 11, 210); twinkle(c, 48, 222, 11, 210);
+        frontSnow(c, 318);
+    }
+
+    /** 털모자를 쓴 펭귄. */
+    private static void penguin(Canvas c) {
+        c.drawOval(new RectF(66, 286, 226, 310), paint(0x50081430));
+        for (int d = -1; d <= 1; d += 2) oval(c, 140 + d * 28, 294, 24, 10, 0, paint(0xFFF09A38));
+        int dark = 0xFF17243E;
+        oval(c, 76, 216, 15, 46, 24, paint(dark)); oval(c, 204, 216, 15, 46, -24, paint(dark));
+        c.drawOval(new RectF(74, 150, 206, 298), grad(80, 150, 200, 298, 0xFF2C4064, 0xFF121C32));
+        c.drawCircle(140, 138, 54, grad(92, 90, 190, 190, 0xFF2C4064, 0xFF16223A));
+        oval(c, 140, 232, 46, 60, 0, grad(0, 170, 0, 292, 0xFFFFFFFF, 0xFFC6D6EE));
+        oval(c, 121, 142, 24, 28, 8, paint(0xFFFFFFFF)); oval(c, 159, 142, 24, 28, -8, paint(0xFFFFFFFF)); oval(c, 140, 160, 30, 20, 0, paint(0xFFFFFFFF));
+        for (int d = -1; d <= 1; d += 2) {
+            oval(c, 140 + d * 18, 138, 6.5f, 8, 0, paint(0xFF101828)); c.drawCircle(140 + d * 18 - 2, 135, 2.4f, paint(0xFFFFFFFF));
+            c.drawCircle(140 + d * 29, 156, 7, paint(0x60F08A8A));
+        }
+        Path k = new Path(); k.moveTo(126, 150); k.quadTo(140, 142, 154, 150); k.quadTo(146, 168, 140, 168); k.quadTo(134, 168, 126, 150); k.close();
+        c.drawPath(k, grad(0, 144, 0, 168, 0xFFFFB84A, 0xFFE07C20));
+        Path hat = new Path(); hat.moveTo(86, 112); hat.cubicTo(88, 52, 192, 52, 194, 112); hat.close();
+        c.drawPath(hat, grad(86, 60, 194, 112, 0xFF2E8064, 0xFF164838));
+        c.save(); c.clipPath(hat);
+        for (int i = -1; i < 7; i++) { Path z = new Path(); z.moveTo(80 + i * 20, 92); z.lineTo(90 + i * 20, 80); z.lineTo(100 + i * 20, 92); c.drawPath(z, line(0xFFF4E8D0, 4)); }
+        c.restore();
+        c.drawRoundRect(new RectF(80, 102, 200, 122), 10, 10, paint(0xFFF2F6FF)); c.drawRoundRect(new RectF(80, 114, 200, 122), 4, 4, paint(0x20506C9C));
+        snowball(c, 140, 62, 14);
+        c.drawRoundRect(new RectF(88, 180, 192, 204), 12, 12, paint(RED));
+        Path t = new Path(); t.moveTo(94, 194); t.lineTo(118, 196); t.lineTo(114, 250); t.lineTo(90, 246); t.close();
+        c.drawPath(t, paint(0xFFA8242E)); c.drawLine(93, 234, 113, 237, line(0xFFF4E4CC, 5));
+    }
+
+    /** 선물을 싣고 가는 장난감 기차. */
+    private static void train(Canvas c) {
+        glow(c, 150, 200, 200, 0x5CFFB060);
+        for (int i = 0; i < 5; i++) c.drawCircle(222 - i * 25, 112 - i * 17 + (i % 2) * 6, 12 + i * 5, paint(Palette.alpha(0xFFF0E0, 120 - i * 20)));
+        c.drawOval(new RectF(4, 286, 276, 314), paint(0x60000000));
+        for (int i = 0; i < 10; i++) c.drawRoundRect(new RectF(6 + i * 28, 292, 20 + i * 28, 302), 2, 2, paint(0xFF5C3620));
+        c.drawRect(0, 288, CW, 293, grad(0, 288, 0, 293, 0xFFE8C078, 0xFF8A5C24));
+        box(c, 22, 182, 40, 44, GOLD, 0xFFB47C2C, RED);                // 짐칸의 선물
+        box(c, 60, 194, 34, 32, 0xFF3C74B4, 0xFF1C3E70, 0xFFF4ECDC);
+        c.drawRoundRect(new RectF(10, 222, 106, 264), 5, 5, grad(0, 222, 0, 264, 0xFF2E8064, 0xFF164838));
+        c.drawRect(10, 230, 106, 235, paint(GOLD));
+        c.drawRect(104, 254, 128, 260, paint(0xFF3A2A20));
+        c.drawRoundRect(new RectF(124, 164, 178, 264), 4, 4, grad(124, 0, 178, 0, 0xFF3A8C6C, 0xFF1A5040));   // 운전실
+        c.drawRoundRect(new RectF(116, 152, 186, 168), 6, 6, grad(0, 152, 0, 168, 0xFFE04A58, 0xFF8E1C2A));
+        glow(c, 151, 194, 34, 0x90FFD070);
+        c.drawRoundRect(new RectF(134, 178, 168, 210), 5, 5, paint(0xFFFFE6A0)); c.drawRoundRect(new RectF(134, 178, 168, 210), 5, 5, line(GOLD, 3));
+        c.drawRoundRect(new RectF(172, 194, 254, 252), 18, 18, grad(0, 194, 0, 252, 0xFFE8505E, 0xFF861A28));   // 보일러
+        for (float x : new float[]{190, 214, 238}) c.drawRect(x, 194, x + 5, 252, paint(GOLD));
+        c.drawRect(124, 250, 258, 266, grad(0, 250, 0, 266, 0xFF4A3428, 0xFF241814));
+        Path ch = new Path(); ch.moveTo(216, 196); ch.lineTo(212, 148); ch.lineTo(240, 148); ch.lineTo(236, 196); ch.close();
+        c.drawPath(ch, grad(212, 0, 240, 0, 0xFF2E221E, 0xFF5E483C)); c.drawRoundRect(new RectF(206, 138, 246, 152), 4, 4, paint(GOLD));
+        c.drawCircle(196, 190, 9, paint(GOLD));
+        glow(c, 258, 214, 30, 0xC0FFE08A); c.drawCircle(256, 214, 8, paint(0xFFFFF4C8));
+        Path cow = new Path(); cow.moveTo(254, 262); cow.lineTo(276, 288); cow.lineTo(246, 288); cow.close();
+        c.drawPath(cow, paint(0xFFB88638));
+        float[][] w = {{34, 272, 16}, {84, 272, 16}, {150, 266, 22}, {198, 272, 16}, {236, 272, 16}};
+        for (float[] q : w) wheel(c, q[0], q[1], q[2]);
+        c.drawLine(150, 270, 236, 274, line(0xFFD8B46A, 5));
+    }
+
+    private static void wheel(Canvas c, float x, float y, float r) {
+        c.drawCircle(x, y, r, paint(0xFF2A1814));
+        c.drawCircle(x, y, r * 0.80f, line(GOLD, r * 0.16f));
+        for (int i = 0; i < 3; i++) {
+            double a = Math.PI / 3 * i + 0.3;
+            float dx = (float) Math.cos(a) * r * 0.74f, dy = (float) Math.sin(a) * r * 0.74f;
+            c.drawLine(x - dx, y - dy, x + dx, y + dy, line(0xFFD09A44, r * 0.13f));
+        }
+        c.drawCircle(x, y, r * 0.24f, paint(0xFFFFE4A4));
     }
 
     // ---- 배경과 카드가 같이 쓰는 것 ----
