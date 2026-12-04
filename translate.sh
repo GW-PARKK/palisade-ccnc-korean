@@ -44,11 +44,16 @@ done
 rm -f "$W/key.pk8"
 
 echo "== 버전 올리고 이름 붙여 재패키징"
-# 설치 화면에 보이는 이름 끝에 "By PKW"를 붙인다(id는 그대로). sed -i.bak은 GNU와 맥 모두에서 된다.
-sed -i.bak -e "s/^package-version=.*/package-version=$PKG_VER/" -e "s/^name=.*/& By PKW/" "$W/pkg/NEMESIS.data"; rm -f "$W/pkg/NEMESIS.data.bak"
+# 공식 ccNC(id=ccnc.gen5w)와 섞이지 않도록 id를 따로 쓰고, 이름 끝에 "By PKW"를 붙인다. 앱과 고치는 파일이 같아서
+# 함께 깔 수 없으므로 depends에 !ccnc.gen5w를 넣는다(옛 id가 남아 있으면 NEMESIS가 설치를 막는다).
+# sed -i.bak은 GNU와 맥 모두에서 된다.
+ID=pkw.ccnc.gen5w
+sed -i.bak -e "s/^package-version=.*/package-version=$PKG_VER/" -e "s/^name=.*/& By PKW/" \
+  -e "s/^id=.*/id=$ID/" -e "s/^depends=.*/&,!ccnc.gen5w/" "$W/pkg/NEMESIS.data"; rm -f "$W/pkg/NEMESIS.data.bak"
+sed -i.bak "s/^ID=.*/ID=$ID/" "$W/pkg/scripts/common.sh"; rm -f "$W/pkg/scripts/common.sh.bak"
 mkdir -p "$W/usb/packages"
-(cd "$W/pkg" && zip -q -r -X "$W/usb/packages/ccnc.gen5w.zip" .)
-sed "s/^name=.*/& By PKW/" "$W/src/NEMESIS.data" > "$W/usb/NEMESIS.data"
+(cd "$W/pkg" && zip -q -r -X "$W/usb/packages/$ID.zip" .)
+sed -e "s/^name=.*/& By PKW/" -e "s|^path=.*|path=packages/$ID.zip|" "$W/src/NEMESIS.data" > "$W/usb/NEMESIS.data"
 rm -f "$OUT/$OUT_NAME"
 (cd "$W/usb" && zip -q -r -X "$OUT/$OUT_NAME" NEMESIS.data packages)
 ls -l "$OUT/$OUT_NAME"

@@ -72,6 +72,8 @@ public final class VolumeOsdService extends Service {
     private NowPlaying np;
     private MapNowPlaying mapBar;
     private PhoneInfo phoneInfo;
+    /** 한글판: 다른 ccNC 앱의 블루투스 표시에 쓰는 것(ThemeProvider .../bt). */
+    static volatile PhoneInfo live;
     private long startedAt;
     private String lastTrackKey;
     private boolean lastCp, lastAa, lastBt, connInit;
@@ -185,6 +187,10 @@ public final class VolumeOsdService extends Service {
     }
 
     private void show(int v) {
+        if (mapBar != null) {
+            if (!view.active) view.x = mapBar.volumeX(BAR_X, W);
+            mapBar.volumeUp(TIMEOUT_MS + 700);   // and its way out
+        }
         view.level = Math.max(0, Math.min(MAX, v));
         view.invalidate();
         if (!attached) {
@@ -231,6 +237,7 @@ public final class VolumeOsdService extends Service {
         h.removeCallbacksAndMessages(null); if (pollH != null) pollH.removeCallbacksAndMessages(null);
         if (pollThread != null) pollThread.quit();
         removeVolWindow(); detachTop();
+        live = null;
         if (mapBar != null) mapBar.stop(); if (np != null) np.stop(); if (phoneInfo != null) phoneInfo.stop();
         super.onDestroy();
     }
@@ -251,6 +258,7 @@ public final class VolumeOsdService extends Service {
             @Override public void onPhoneChanged() { scheduleConn(); }
         });
         phoneInfo.start();
+        live = phoneInfo;
         IntentFilter f = new IntentFilter(Projection.ACTION_MODE_AVAILABLE);
         f.addAction(Projection.ACTION_PP_STATUS);
         registerReceiver(new BroadcastReceiver() {
@@ -408,7 +416,7 @@ public final class VolumeOsdService extends Service {
 
     // ---- drawing ----
     static final class OsdView extends View {   // raw() and nine() are shared with ClimateNotice
-        int level;
+        int level, x = BAR_X;
         volatile boolean active, muted;
         String label = "Media";
         final Paint lab = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -459,7 +467,7 @@ public final class VolumeOsdService extends Service {
             if (!active) return;
             // The stock strip is switched off in automotive-service (ccnc.volume NEMESIS patch); without the
             // patch it may still flash underneath. Only the 910x97 ccNC bar is drawn.
-            cv.translate(BAR_X, 0);
+            cv.translate(x, 0);
             nine(cv, bg, new Rect(0, 0, W, H));
             // [label] 24 [vol icon 64] [number 48] 12 [bar 400], centred: the active stream's name, mute state, level.
             float lw = label == null || label.isEmpty() ? 0 : lab.measureText(label);

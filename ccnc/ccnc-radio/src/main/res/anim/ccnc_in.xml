@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 한글판: 새 화면이 이전 화면 위로 서서히 나타난다 -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android" android:fromAlpha="0" android:toAlpha="1"
+    android:duration="380" android:zAdjustment="top" android:interpolator="@android:anim/decelerate_interpolator" />

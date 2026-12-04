@@ -61,6 +61,24 @@ public final class ChristmasArt {
         return b;
     }
 
+    /** 배경 그림에서 깜빡일 수 있는 불빛(집 창문과 트리 전구): x, y, 반지름, 위상, 빠르기. 홈의 움직이는 배경이 쓴다. */
+    public static float[][] lights() {
+        java.util.ArrayList<float[]> l = new java.util.ArrayList<float[]>();
+        Random r = new Random(5);
+        for (int i = 0; i < HOUSE_X.length; i++) {
+            float x = HOUSE_X[i], s = HOUSE_S[i], y = hill(x, 592, 12, 0.004f, 1f) + 22;
+            l.add(new float[]{x, y - s * 0.25f, s * 1.1f, r.nextFloat() * 6.28f, 0.5f + r.nextFloat() * 0.5f});
+            if (i % 3 == 1) for (int j = 0; j < 12; j++) {
+                float v = 0.15f + 0.85f * r.nextFloat(), u = r.nextFloat() * 2 - 1;
+                l.add(new float[]{x + s + u * 62 * 0.27f * v, y + 4 - 62 * 0.93f + 62 * 0.84f * v, 3.5f + r.nextFloat() * 2, r.nextFloat() * 6.28f, 1.5f + r.nextFloat() * 2.5f});
+            }
+        }
+        return l.toArray(new float[0][]);
+    }
+
+    private static final float[] HOUSE_X = {262, 344, 442, 700, 778, 868, 1150, 1236, 1330, 1570, 1656};
+    private static final float[] HOUSE_S = {46, 56, 44, 42, 54, 46, 48, 58, 44, 44, 52};
+
     static Bitmap scene(boolean village) {
         int w = 1920, h = 720;
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
@@ -91,8 +109,7 @@ public final class ChristmasArt {
             pine(c, x, hill(x, 592, 12, 0.004f, 1f) + 8, 34 + r.nextFloat() * 34, 0xFF0B1730, 0xFF1D3156);
         }
         hillFill(c, w, h, 592, 12, 0.004f, 1f, 0xFF1C3159, 0xFF101E3C);
-        float[] hx = {262, 344, 442, 700, 778, 868, 1150, 1236, 1330, 1570, 1656};
-        float[] hs = {46, 56, 44, 42, 54, 46, 48, 58, 44, 44, 52};
+        float[] hx = HOUSE_X, hs = HOUSE_S;
         if (village) for (int i = 0; i < hx.length; i++) {
             house(c, hx[i], hill(hx[i], 592, 12, 0.004f, 1f) + 22, hs[i], i);
             if (i % 3 == 1) tree(c, hx[i] + hs[i] * 1.0f, hill(hx[i], 592, 12, 0.004f, 1f) + 26, 62, r, 0.8f);
@@ -218,8 +235,8 @@ public final class ChristmasArt {
 
     /** 앱 이름에 든 말과 장면. 위에서부터 처음 맞는 것을 쓴다. 홈의 기본 순서에서 가까운 앱끼리는 겹치지 않는다. */
     private static final Object[][] SCENES = {
-            {"manual", 6}, {"projection", 19}, {"dipo", 18}, {"carplay", 18}, {"payment", 4}, {"notification", 11}, {"iot", 5},
-            {"valet", 10}, {"climate", 8}, {"weather", 17}, {"profile", 13}, {"bluelink", 11}, {"nature", 14}, {"quiet", 2}, {"talk", 15},
+            {"manual", 6}, {"projection", 19}, {"dipo", 18}, {"carplay", 18}, {"payment", 4}, {"notification", 11}, {"iot", 8},
+            {"valet", 10}, {"climate", 5}, {"weather", 14}, {"profile", 13}, {"bluelink", 11}, {"nature", 17}, {"quiet", 2}, {"talk", 15},
             {"dvrs", 17}, {"voice", 6}, {"memo", 6}, {"phone", 2}, {"dial", 2}, {"btaudio", 10}, {"usbmusic", 9}, {"streaming", 18},
             {"genie", 18}, {"melon", 9}, {"video", 12}, {"dmb", 16}, {"radio", 7}, {"media", 0}, {"music", 0}, {"navi", 3},
             {"setting", 1}, {"hev", 12}, {".ev", 12}, {"nemesis", 19}, {"favmenu", 16}};

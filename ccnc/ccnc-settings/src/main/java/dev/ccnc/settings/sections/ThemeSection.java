@@ -73,6 +73,15 @@ public final class ThemeSection extends Section {
         c.tab("Theme Store", new dev.ccnc.settings.api.Fn.Build() {
             @Override public void build(dev.ccnc.settings.api.Page p) { ThemeStorePage.build(ctx, p); }
         });
+        c.tab("움직이는 배경", new dev.ccnc.settings.api.Fn.Build() {   // 한글판: 홈의 SnowView
+            @Override public void build(dev.ccnc.settings.api.Page p) {
+                p.toggle("움직이는 배경", "크리스마스 테마의 ccNC 화면에 눈이 내립니다", new dev.ccnc.settings.api.Fn.Bool() {
+                    @Override public boolean get() { return homeInt(ctx, "motion") != 0; }
+                }, new dev.ccnc.settings.api.Fn.SetBool() {
+                    @Override public void set(boolean on) { homePut(ctx, "motion", null, on ? 1 : 0, true); }
+                });
+            }
+        });
         c.tab("Accent Colour", new dev.ccnc.settings.api.Fn.Build() {
             @Override public void build(dev.ccnc.settings.api.Page p) {
                 p.radios(dev.ccnc.common.Themes.ACCENT_NAMES, new dev.ccnc.settings.api.Fn.Int() {

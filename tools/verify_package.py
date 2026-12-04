@@ -10,23 +10,28 @@ def check(ok, msg):
     if not ok: errs.append(msg)
 def run(*a): return subprocess.run(a, capture_output=True, text=True)
 
+ID = "pkw.ccnc.gen5w"   # 한글판 패키지 id(공식은 ccnc.gen5w)
 U, O = zipfile.ZipFile(new), zipfile.ZipFile(off)
 check(U.testzip() is None, "압축 손상 없음")
-check({n for n in U.namelist() if not n.endswith("/")} == {"NEMESIS.data", "packages/ccnc.gen5w.zip"}, "USB 루트 구성")
-named = lambda t: re.sub(r"^(name=.*)$", r"\1 By PKW", t, flags=re.M)   # 한글판은 이름 끝에 By PKW가 붙는다
-check(U.read("NEMESIS.data").decode() == named(O.read("NEMESIS.data").decode()), "USB 목록 파일은 이름만 다름")
-P, Q = (zipfile.ZipFile(io.BytesIO(z.read("packages/ccnc.gen5w.zip"))) for z in (U, O))
+check({n for n in U.namelist() if not n.endswith("/")} == {"NEMESIS.data", f"packages/{ID}.zip"}, "USB 루트 구성")
+def named(t):   # 한글판은 이름 끝에 By PKW가 붙고, id가 다르고, 공식 id와 함께 깔리지 않는다
+    for a, b in ((r"^(name=.*)$", r"\1 By PKW"), (r"^id=ccnc\.gen5w$", "id=" + ID), (r"^(depends=.*)$", r"\1,!ccnc.gen5w"), (r"^path=packages/.*$", f"path=packages/{ID}.zip")):
+        t = re.sub(a, b, t, flags=re.M)
+    return t
+check(U.read("NEMESIS.data").decode() == named(O.read("NEMESIS.data").decode()), "USB 목록 파일은 이름과 파일 이름만 다름")
+P, Q = (zipfile.ZipFile(io.BytesIO(z.read(f"packages/{i}.zip"))) for z, i in ((U, ID), (O, "ccnc.gen5w")))
 check(P.testzip() is None, "패키지 압축 손상 없음")
 fn = lambda z: {n.removeprefix("./") : n for n in z.namelist() if not n.endswith("/")}
 a, b = fn(P), fn(Q)
 check(set(a) == set(b), f"패키지 파일 목록이 공식과 같음 ({len(a)}개)")
 diff = sorted(n for n in set(a) & set(b) if P.read(a[n]) != Q.read(b[n]))
-check(all(n == "NEMESIS.data" or re.fullmatch(r"files/apks/\w+\.apk", n) for n in diff), f"앱과 버전 표기 외에는 공식과 같음 (다른 파일 {len(diff)}개)")
+check(P.read(a["scripts/common.sh"]).decode() == re.sub(r"^ID=ccnc\.gen5w$", "ID=" + ID, Q.read(b["scripts/common.sh"]).decode(), flags=re.M), "공용 스크립트는 id만 다름")
+check(all(n in ("NEMESIS.data", "scripts/common.sh") or re.fullmatch(r"files/apks/\w+\.apk", n) for n in diff), f"앱과 버전 표기 외에는 공식과 같음 (다른 파일 {len(diff)}개)")
 d, e = P.read(a["NEMESIS.data"]).decode(), Q.read(b["NEMESIS.data"]).decode()
 ver = re.search(r"^package-version=(.*)$", d, re.M).group(1)
 check(re.fullmatch(r"\d+(\.\d+)*", ver) is not None, f"버전이 숫자와 점으로만 됨: {ver}")
 strip = lambda t: re.sub(r"^package-version=.*$", "", t, flags=re.M)
-check(strip(d) == strip(named(e)) and "\nname=ccNC for Gen5W By PKW\n" in d, "NEMESIS.data는 버전과 이름만 다름")
+check(strip(d) == strip(named(e)) and "\nname=ccNC for Gen5W By PKW\n" in d and f"\nid={ID}\n" in d and d.count(",!ccnc.gen5w") == 1, "NEMESIS.data는 버전, 이름, id, 함께 못 까는 표시만 다름")
 
 want = run("openssl", "x509", "-in", cert, "-noout", "-fingerprint", "-sha256").stdout.split("=")[1].strip().replace(":", "").lower()
 apks = sorted(n for n in a if n.endswith(".apk"))

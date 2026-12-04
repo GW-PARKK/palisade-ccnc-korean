@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 한글판: ccNC 화면끼리 겹치며 바뀐다 -->
+    <style name="CcncFade">
+        <item name="android:activityOpenEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:activityOpenExitAnimation">@anim/ccnc_hold</item>
+        <item name="android:activityCloseEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:activityCloseExitAnimation">@anim/ccnc_hold</item>
+        <item name="android:taskOpenEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:taskOpenExitAnimation">@anim/ccnc_hold</item>
+        <item name="android:taskCloseEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:taskCloseExitAnimation">@anim/ccnc_hold</item>
+        <item name="android:taskToFrontEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:taskToFrontExitAnimation">@anim/ccnc_hold</item>
+        <item name="android:taskToBackEnterAnimation">@anim/ccnc_in</item>
+        <item name="android:taskToBackExitAnimation">@anim/ccnc_hold</item>
+    </style>
+</resources>

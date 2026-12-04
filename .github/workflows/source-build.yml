@@ -40,14 +40,14 @@ jobs:
           openssl x509 -in "$RUNNER_TEMP/cert.pem" -noout -fingerprint -sha256
       - name: Translate, sign, package
         env:
-          # 한글판 번호 = 104 + 실행 번호(107, 108, 111, 112는 시험용으로 써서 건너뜀). 이 워크플로 파일 이름을 바꾸면 번호가 처음으로 돌아가니 바꾸지 마세요.
+          # 한글판 번호 = 108 + 실행 번호(실행 10 = 118. 111~117은 시험용으로 써서 건너뜀). 이 워크플로 파일 이름을 바꾸면 번호가 처음으로 돌아가니 바꾸지 마세요.
           RUN: ${{ github.run_number }}
         run: |
           export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0" APKTOOL="$RUNNER_TEMP/apktool.jar"
           export SIGN_KEY="$RUNNER_TEMP/key.pem" SIGN_CERT="$RUNNER_TEMP/cert.pem"
-          export SRC_APKS="$PWD/out/source/apk" KR_REV=$((104 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
+          export SRC_APKS="$PWD/out/source/apk" KR_REV=$((108 + RUN)) OUT_NAME=ccnc-gen5w-KR-src-usb.zip
           sh translate.sh
-          echo "PKG_VER=$(unzip -p out/w/usb/packages/ccnc.gen5w.zip NEMESIS.data | sed -n 's/^package-version=//p')" >> "$GITHUB_ENV"
+          echo "PKG_VER=$(unzip -p out/w/usb/packages/pkw.ccnc.gen5w.zip NEMESIS.data | sed -n 's/^package-version=//p')" >> "$GITHUB_ENV"
       - name: Verify package
         run: |
           export ANDROID_BUILD_TOOLS="$ANDROID_HOME/build-tools/34.0.0"
@@ -67,17 +67,24 @@ jobs:
           cat > "$RUNNER_TEMP/notes.md" <<'N'
           공식 ccNC 2.0.6 소스로 빌드한 한글판입니다. 설정·홈·미디어·라디오·날씨·내비를 더 뉴 팰리세이드(LX2PE) 한국형 순정에 맞춰 고쳤습니다.
 
+          **먼저 확인: 패키지 ID가 바뀌었습니다**
+          `ccnc.gen5w` → `pkw.ccnc.gen5w`. 공식 ccNC나 `v2.0.6.110` 이하 한글판이 깔려 있으면 **먼저 삭제하고 재시작**해야 설치됩니다. 삭제하면 홈 배치와 테마는 처음으로 돌아갑니다.
+
           **바뀐 점**
-          - 라디오: 탐색 버튼을 누른 뒤 채널 표시가 멈추던 문제 수정
-          - 라디오: FM을 듣는데 AM 주파수가 FM처럼 표시될 수 있던 문제 수정
+          - 크리스마스 테마: 눈이 내리는 움직이는 배경. 환경설정 > 화면구성 > 움직이는 배경에서 끌 수 있습니다.
+          - 크리스마스 테마: 날씨·공조 등 카드 그림을 서로 어울리게 조정
+          - 화면을 넘길 때 두 화면이 겹치며 서서히 바뀜
+          - SETUP 버튼을 누르면 순정 설정 대신 ccNC 환경설정이 열림(세 번 누르면 전처럼 NEMESIS)
+          - 블루투스 로고가 기기를 연결했을 때만 표시됨
+          - 라디오: 탐색 버튼을 누른 뒤 채널 표시가 멈추던 문제와 AM 주파수가 FM처럼 표시될 수 있던 문제 수정
           - 지도 하단바용 음악 정보 추가: 별도의 지도 테마가 설치된 차에서만 켜집니다. 이 파일만 설치하면 순정 지도는 바뀌지 않습니다.
 
-          **실차(LX2PE) 확인:** 집·회사 불러오기, 한글 검색, 전화, 음악 정보, 운전 스타일 연동, 공조, 라디오 탐색과 채널 표시, 미디어 소리, 날씨, 후방 카메라. '지도' 타일은 에뮬레이터에서만 확인했습니다.
+          **실차(LX2PE) 확인:** 위의 새 기능과 집·회사 불러오기, 한글 검색, 전화, 음악 정보, 운전 스타일 연동, 공조, 라디오 탐색과 채널 표시, 미디어 소리, 날씨, 후방 카메라. '지도' 타일은 에뮬레이터에서만 확인했습니다.
 
-          `2.0.6.107`, `108`, `111`, `112`는 시험용이라 공개하지 않았습니다.
+          `2.0.6.111`~`117`은 시험용이라 공개하지 않았습니다.
 
           **설치**
-          1. NEMESIS 매니저에서 기존 ccNC 삭제 → 헤드유닛 재시작 (이 저장소의 `v2.0.6.x` 한글판이 이미 깔려 있으면 생략)
+          1. NEMESIS 매니저에서 기존 ccNC 삭제 → 헤드유닛 재시작 (`v2.0.6.118` 이상이 이미 깔려 있으면 생략)
           2. `ccnc-gen5w-KR-src-usb.zip`을 exFAT/FAT32 USB 루트에 풀기 (`NEMESIS.data`와 `packages`가 루트에 보여야 함)
           3. 정차 상태에서 USB를 꽂고 NEMESIS에서 설치 → 재시작 → USB 뽑기
           N

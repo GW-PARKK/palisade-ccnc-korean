@@ -80,6 +80,7 @@
             <intent-filter android:priority="1000">
                 <action android:name="com.hkmc.intent.action.NAVI_SHORTCUT" />
                 <action android:name="com.mobis.intent.action.MEDIAGATE_SHORTCUT" />
+                <action android:name="com.hkmc.intent.action.SETUP_SHORTCUT" />
             </intent-filter>
             <!-- The radio bands' shortcuts (MEDIA key with the radio playing): ccNC Radio comes up over the stock screen. -->
             <intent-filter android:priority="1000">

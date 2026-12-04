@@ -15,16 +15,23 @@ import java.lang.reflect.Method;
  * number stays 1 for all of them, so the only way to know is to look: a one-eighth-size picture of the screen, four
  * points of it. Nothing is kept or sent, only one byte: 0 = no bar, otherwise 1 (day) or 2 (night) + 4 * the number
  * of buttons the map has put at the bar's right end (the split-view button beside the turn list, for one).
- * One answer per byte asked; it ends when ccNC Home's socket closes.
+ * One answer per byte asked; it ends when ccNC Home's socket closes. ccNC's volume bar covers the points for a few
+ * seconds: a byte of {@link #HOLD} + the last answer asks whether that bar is still there, judged beside the volume bar.
  */
 public final class BarProbe {
     static final String SOCKET = "ccnc.mapbar";
     static final int MAP_W = 1920, MAP_H = 720, DIV = 8;
-    /** Each button at the bar's right end is this wide and moves the pill's end and the free space left by as much. */
-    static final int BUTTON_W = 147, MAX_BUTTONS = 2;
+    /**
+     * The button at the bar's right end is this wide and moves the pill's end and the free space left by as much.
+     * More isn't looked for: while the car's split screen (weather, media ...) is open the map is 1280 wide, the theme's
+     * pill takes the whole bar and there's no card. The points for one button then fall on the other app's half.
+     */
+    static final int BUTTON_W = 147, MAX_BUTTONS = 1, HOLD = 16;
 
     /** Points of the 1920x720 map: {x, y}; the first two are inside the address pill, the others on the bar around it. */
     private static final int[][] AT = {{1300, 652}, {1372, 652}, {1430, 674}, {1430, 702}};
+    /** In the card's empty right margin, clear of the volume bar: compared with the last two colours. */
+    private static final int[][] HELD_AT = {{1908, 674}, {1908, 702}};
     /** The bar's colours in the map theme (bar.py): {pill, bar at y 674, bar at y 702}, day then night. */
     private static final int[][] DAY = {{44, 58, 70}, {44, 58, 70}, {58, 75, 88}, {57, 73, 85}};
     private static final int[][] NIGHT = {{14, 22, 31}, {14, 22, 31}, {24, 34, 45}, {23, 33, 42}};
@@ -37,7 +44,7 @@ public final class BarProbe {
             s.connect(new LocalSocketAddress(SOCKET));
             InputStream in = s.getInputStream();
             OutputStream out = s.getOutputStream();
-            while (in.read() >= 0) { out.write(look(top, screenH)); out.flush(); }
+            for (int q; (q = in.read()) >= 0; ) { out.write(look(top, screenH, q >= HOLD ? q - HOLD : 0)); out.flush(); }
         } catch (Throwable t) {
             System.err.println("BarProbe: " + t);
         }
@@ -54,17 +61,19 @@ public final class BarProbe {
         System.err.println(android.os.SystemClock.uptimeMillis() / 1000 + " " + s);
     }
 
-    private static int look(int top, int screenH) {
+    private static int look(int top, int screenH, int held) {
         Bitmap b = null;
         try {
             b = shoot(MAP_W / DIV, screenH / DIV);
             if (b == null) { note("no picture"); return 0; }
             int r = 0;
             for (int n = 0; n <= MAX_BUTTONS && r == 0; n++) {
-                int c = near(b, top, n, DAY) ? 1 : near(b, top, n, NIGHT) ? 2 : 0;
+                int c = near(b, top, n, AT, DAY, 0) ? 1 : near(b, top, n, AT, NIGHT, 0) ? 2 : 0;
                 if (c != 0) r = c + 4 * n;
             }
-            StringBuilder o = new StringBuilder().append(r).append(' ').append(b.getWidth()).append('x').append(b.getHeight());
+            boolean kept = r == 0 && held != 0 && near(b, top, held >> 2, HELD_AT, (held & 3) == 1 ? DAY : NIGHT, 2);
+            if (kept) r = held;
+            StringBuilder o = new StringBuilder().append(kept ? "held " : "").append(r).append(' ').append(b.getWidth()).append('x').append(b.getHeight());
             for (int n = 0; n <= MAX_BUTTONS; n++) {
                 for (int[] p : AT) o.append(' ').append(Integer.toHexString(b.getPixel((p[0] - n * BUTTON_W) / DIV, (p[1] + top) / DIV) & 0xFFFFFF));
                 o.append(" |");
@@ -77,10 +86,10 @@ public final class BarProbe {
         } finally { if (b != null) b.recycle(); }
     }
 
-    private static boolean near(Bitmap b, int top, int buttons, int[][] want) {
-        for (int i = 0; i < AT.length; i++) {
-            int c = b.getPixel((AT[i][0] - buttons * BUTTON_W) / DIV, (AT[i][1] + top) / DIV);
-            int[] w = want[i];
+    private static boolean near(Bitmap b, int top, int buttons, int[][] at, int[][] want, int from) {
+        for (int i = 0; i < at.length; i++) {
+            int c = b.getPixel((at[i][0] - buttons * BUTTON_W) / DIV, (at[i][1] + top) / DIV);
+            int[] w = want[from + i];
             if (Math.abs((c >> 16 & 255) - w[0]) > 4 || Math.abs((c >> 8 & 255) - w[1]) > 4 || Math.abs((c & 255) - w[2]) > 4) return false;
         }
         return true;

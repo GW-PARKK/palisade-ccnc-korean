@@ -110,10 +110,16 @@ public final class ThemeProvider extends ContentProvider {
         if (c != null && "packs".equals(uri.getLastPathSegment())) return packs(c);
         if (c != null && "store".equals(uri.getLastPathSegment())) return store(c);
         if (c != null && "store_info".equals(uri.getLastPathSegment())) return storeInfo(c);
-        MatrixCursor m = new MatrixCursor(new String[]{"theme", "accent"});
+        if (c != null && "bt".equals(uri.getLastPathSegment())) { // 한글판: 블루투스로 연결된 기기가 있는지
+            MatrixCursor b = new MatrixCursor(new String[]{"connected"});
+            PhoneInfo ph = VolumeOsdService.live;
+            b.addRow(new Object[]{ph != null && ph.connected() ? 1 : 0});
+            return b;
+        }
+        MatrixCursor m = new MatrixCursor(new String[]{"theme", "accent", SnowView.PREF});
         if (c != null) {
             android.content.SharedPreferences p = HomePrefs.get(c);
-            m.addRow(new Object[]{p.getString("theme", "nebula"), p.getInt("accent", 0)});
+            m.addRow(new Object[]{p.getString("theme", "nebula"), p.getInt("accent", 0), p.getInt(SnowView.PREF, 1)});
         }
         return m;
     }
@@ -131,6 +137,7 @@ public final class ThemeProvider extends ContentProvider {
             ThemeStore.prefs(c).edit().putString("url", v.getAsString("store_url")).apply(); // test builds only
         }
         if (v.containsKey("accent")) e.putInt("accent", v.getAsInteger("accent"));
+        if (v.containsKey(SnowView.PREF)) e.putInt(SnowView.PREF, v.getAsInteger(SnowView.PREF));
         e.apply();
         return 1;
     }

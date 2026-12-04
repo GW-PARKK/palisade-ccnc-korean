@@ -59,6 +59,8 @@ final class MapNowPlaying {
     private boolean attached, shown;
     private volatile long touchedAt;
     private long tookMs;
+    /** While ccNC's volume bar is up (it covers the points BarProbe looks at). */
+    private volatile long volumeFrom, volumeUntil;
     private boolean front;
     private WindowManager.LayoutParams lp;
     private int screenH, top, buttons;
@@ -128,13 +130,31 @@ final class MapNowPlaying {
     private void check() {
         front = hasTrack && mapInFront();
         long t = SystemClock.uptimeMillis();
-        final int bar = front ? barSeen() : 0;
+        int b = front ? barSeen(held()) : 0;
+        if (b == 0 && front && held() != 0) b = barSeen(held());   // the volume bar may have come up during the look
+        final int bar = b;
         final boolean f = front;
         tookMs = front ? SystemClock.uptimeMillis() - t : 0;
         if (bar == lastBar && f == lastFront) return;
         if (bar != lastBar) Log.i(TAG, "bar " + bar + ", " + (touchedAt == 0 ? -1 : SystemClock.uptimeMillis() - touchedAt) + " ms after the last touch, look " + tookMs + " ms");
         lastBar = bar; lastFront = f;
         ui.post(new Runnable() { @Override public void run() { if (!stopped) show(f && hasTrack, bar > 0, bar > 0 ? bar >> 2 : buttons); } });
+    }
+
+    /** The volume bar is up (main thread); for ms. Called before it's drawn. */
+    void volumeUp(long ms) {
+        long now = SystemClock.uptimeMillis();
+        if (now >= volumeUntil) volumeFrom = now;
+        volumeUntil = now + ms;
+    }
+
+    /** Where a w wide volume bar goes so that it doesn't cover the card: x, or further left beside a moved card. */
+    int volumeX(int x, int w) { return attached && shown ? Math.min(x, X - buttons * BarProbe.BUTTON_W - w) : x; }
+
+    /** The answer to hold on to behind the volume bar; none once the map has been touched, as its
+     *  button may have come up under the card. With the button already there the card stands beside it and can stay. */
+    private int held() {
+        return SystemClock.uptimeMillis() < volumeUntil && (lastBar >> 2 > 0 || touchedAt < volumeFrom - 700) ? lastBar : 0;
     }
 
     private boolean mapInFront() {
@@ -146,11 +166,11 @@ final class MapNowPlaying {
     }
 
     /** What BarProbe answers: 0 = no bar. */
-    private int barSeen() {
+    private int barSeen(int held) {
         LocalSocket s = probe;
         if (s == null) { startProbe(); return 0; }
         try {
-            s.getOutputStream().write(1);
+            s.getOutputStream().write(held != 0 ? BarProbe.HOLD + held : 1);
             int r = s.getInputStream().read();
             if (r < 0) throw new java.io.IOException("closed");
             return r;

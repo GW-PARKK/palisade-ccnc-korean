@@ -81,6 +81,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
 
     private final BroadcastReceiver clock = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            topBar.setBluetooth(phone.connected());
             topBar.invalidate();
             if (welcome != null) welcome.invalidate();
             refreshTheme(); // Auto switches between Day and Midnight on the hour.
@@ -128,6 +129,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
 
         root = new FrameLayout(this);
         root.addView(new ChromeViews.Background(this), match());
+        root.addView(snow = new SnowView(this), match());   // 한글판: 크리스마스 테마의 내리는 눈
 
         topBar = new ChromeViews.TopBar(this, bold, regular);
         FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, px(64));
@@ -321,6 +323,9 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         if (nowPlaying == null) nowPlaying = new NowPlaying(this, new NowPlaying.Listener() {
             @Override public void onNowPlaying(NowPlaying n) { applyNowPlaying(n); }
         });
+        dev.ccnc.common.StartupHold.run("snow", new Runnable() { @Override public void run() {
+            if (resumed) snow.front(true);
+        } });
         dev.ccnc.common.StartupHold.run("nowPlaying", new Runnable() { @Override public void run() {
             if (resumed) nowPlaying.start();
         } });
@@ -359,6 +364,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         evHandler.removeCallbacks(evTick);
         if (nowPlaying != null) nowPlaying.stop();
         resumed = false;
+        snow.front(false);
         unregisterReceiver(clock);
     }
 
@@ -375,6 +381,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
 
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
+        if (!resumed) dev.ccnc.common.Chrome.fade(this);   // 한글판: 차의 홈 버튼으로 돌아올 때도
         setIntent(intent);
         handleExtras(intent);
         // Home pressed while already home: leave edit mode and go back to the first page, as ccNC does.
@@ -449,6 +456,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
     }
 
     private void updatePhone() {
+        topBar.setBluetooth(phone.connected());
         if (cpNowPlaying == null) cpNowPlaying = new Iap2NowPlaying(this);
         cpNowPlaying.carPlay(proj.carplay);
         String name;
@@ -1515,9 +1523,11 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
     }
 
     /** Re-reads the saved theme and redraws everything if it changed. */
+    private SnowView snow;
     private static final int R_ACCENT = 0x7f0f0001; // view tag key (any id with the app package prefix)
 
     private void refreshTheme() {
+        snow.check(); // 설정에서 켜고 껐을 수 있다
         Theme.loadAccent(this); // Settings may have changed it (ThemeProvider)
         Theme t = Theme.resolve(this, Theme.savedId(this));
         String iconsBefore = dev.ccnc.common.Palette.ICONS;
@@ -1529,6 +1539,7 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
         if (t == Theme.current && root.getTag() == t && root.getTag(R_ACCENT) != null && (Integer) root.getTag(R_ACCENT) == Theme.accentOverride) return;
         root.setTag(R_ACCENT, Theme.accentOverride);
         Theme.current = t;
+        snow.check();
         root.setTag(t);
         getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(t.bg[0]));
         styleEditChrome();
@@ -1553,7 +1564,8 @@ public class HomeActivity extends Activity implements CardView.Listener, Welcome
     private void launch(Intent i, String what) {
         try {
             startActivity(i);
-            overridePendingTransition(0, 0);
+            // 한글판: ccNC 화면으로는 겹치며 넘어가고(CcncFade), 순정 화면은 전처럼 바로 바뀐다.
+            if (i.getComponent() == null || !i.getComponent().getPackageName().startsWith("dev.ccnc.")) overridePendingTransition(0, 0);
         } catch (ActivityNotFoundException ex) {
             Toast.makeText(this, what + " is not available", Toast.LENGTH_SHORT).show();
         } catch (SecurityException ex) {

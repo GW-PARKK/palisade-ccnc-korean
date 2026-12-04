@@ -9,8 +9,8 @@ CHANGED = re.compile(r"""Ldev/ccnc/(
     settings/(MainActivity|api/(Ask|Page|Scontrol|Words)
         |sections/(Vehicle(Fix|Level|Section|SectionUsm)|Button(Section|SectionStock)|General(Section|Stock)|Display(Section|Cluster)
             |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section|ThemeStorePage))
-    |home/(AppRepo|CardView|ChromeViews|Curated|HardKeyReceiver|HomeActivity|MediaNotificationBlocker|NowPlaying|QuickControl|StockMenus|StoreCheckReceiver|Theme|ThemeStore|WelcomePage)
-    |common/(Art|CarMedia|ChristmasArt|Chrome|NinePatchArt|NowPlayingArt|Popup|QuickCar|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
+    |home/(AppRepo|BarProbe|CardView|ChromeViews|Curated|HardKeyReceiver|HomeActivity|MapNowPlaying|MediaNotificationBlocker|NowPlaying|PhoneInfo|QuickControl|SnowView|StockMenus|StoreCheckReceiver|Theme|ThemeProvider|ThemeStore|VolumeOsdService|WelcomePage)
+    |common/(Art|Bg|CarMedia|ChristmasArt|Chrome|NinePatchArt|NowPlayingArt|Popup|QuickCar|Snow|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
     |media/(MainActivity|StockSources|VehicleSource)
     |climate/ClimateView|navi/(CategoriesActivity|Hangul|Keyboard|MainActivity|Places|SearchActivity|StockNavi|StockPlaces)|phone/(Dialer|MainActivity|Pic)
         |profile/MainActivity|radio/(DemoBackend|Favorites|HkmcBackend|MainActivity|Radio|RadioView|Stations)
@@ -58,6 +58,7 @@ o, n = os.path.join(work, "o"), os.path.join(work, "n")
 decode(off, o); decode(new, n)
 man = [set(l.strip() for l in open(os.path.join(d, "AndroidManifest.xml"), encoding="utf-8")
            if not l.startswith("<?xml") and "<manifest" not in l) for d in (o, n)]
+man[1] = {l for l in man[1] if "com.hkmc.intent.action.SETUP_SHORTCUT" not in l}   # 한글판: SETUP 버튼을 받는 줄
 row("매니페스트 줄", *man)
 A, B = scan(o), scan(n)
 row("클래스", A[0], B[0]); row("메서드", A[1], B[1]); row("문자열", A[2], B[2])

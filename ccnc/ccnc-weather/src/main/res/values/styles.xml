@@ -3,6 +3,7 @@
     <style name="WeatherTheme" parent="@android:style/Theme.Holo.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@drawable/window_bg</item>
         <item name="android:windowShowWallpaper">false</item>
-        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:windowAnimationStyle">@style/CcncFade</item>
+        <item name="android:windowDisablePreview">true</item>
     </style>
 </resources>

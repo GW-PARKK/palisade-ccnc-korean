@@ -23,6 +23,8 @@ public final class HardKeyReceiver extends BroadcastReceiver {
     static final String TAG = "ccncKeys";
     static final String NAVI = "com.hkmc.intent.action.NAVI_SHORTCUT";
     static final String MEDIAGATE = "com.mobis.intent.action.MEDIAGATE_SHORTCUT";
+    /** 한글판: SETUP 버튼 -> ccNC 환경설정. */
+    static final String SETUP = "com.hkmc.intent.action.SETUP_SHORTCUT", SETTINGS_PKG = "dev.ccnc.settings";
     static final String X_REASON = "com.hkmc.mode.EXTRA_SHORTCUT_REASON";
     static final String HARD_KEY = "dev.ccnc.action.HARD_KEY";
     /** ModeConstants.ShortcutReason: hardware key, long press, custom key, steering-wheel key. */
@@ -36,11 +38,19 @@ public final class HardKeyReceiver extends BroadcastReceiver {
         int reason = i.getIntExtra(X_REASON, -1);
         String act = i.getAction();
         if (act != null && act.startsWith("com.hkmc.intent.action.") && act.endsWith("_SHORTCUT")
-                && !NAVI.equals(act) && !MEDIAGATE.equals(act)) { radioKey(c, i, reason); return; }
+                && !NAVI.equals(act) && !SETUP.equals(act) && !MEDIAGATE.equals(act)) { radioKey(c, i, reason); return; }
         if (reason != HWKEY && reason != HWLONGKEY && reason != HWKEY_CUSTOM && reason != HWKEY_SWRC) return;
         if (!enabled(c)) return;
         String a = i.getAction();
-        if (NAVI.equals(a)) {
+        if (SETUP.equals(a)) {
+            // 이미 ccNC 환경설정이면 그대로 둔다. 순정 설정은 막지만, 세 번 누르면 NEMESIS가 열리는 것은 그대로 되게 전달한다.
+            if (!SETTINGS_PKG.equals(top(c)) && !open(c, SETTINGS_PKG, i)) return;
+            abortBroadcast();
+            for (String p : new String[]{"com.nemesis.manager", "com.mnsoft.navipopupservice"}) {
+                try { c.sendBroadcast(new Intent(i).setComponent(null).setPackage(p)); } catch (Throwable ignored) { }
+            }
+            Log.i(TAG, "SETUP key -> ccNC Settings");
+        } else if (NAVI.equals(a)) {
             if (NAVI_PKG.equals(top(c))) return;                    // second press on ccNC Navigation: stock navigation
             if (!open(c, NAVI_PKG, i)) return;
             abortBroadcast();

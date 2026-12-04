@@ -142,6 +142,21 @@ final class PhoneInfo {
         return best;
     }
 
+    /** 한글판: 블루투스로 연결된 기기가 하나라도 있는지(이름이 없어도). 모르면 false. */
+    boolean connected() {
+        try {
+            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
+            if (a == null || !a.isEnabled()) return false;
+            if (hfProxy != null) {
+                List<?> l = (List<?>) hfProxy.getClass().getMethod("getConnectedDevices").invoke(hfProxy);
+                if (l != null && !l.isEmpty()) return true;
+            }
+        } catch (Throwable t) {
+            Log.w(WeatherClient.TAG, "phone: connected", t);
+        }
+        return name(true) != null;
+    }
+
     /** The first named device, preferring the wanted kind; keeps {@code current} if nothing better. */
     private static String pick(List<BluetoothDevice> devices, boolean iphone, String current) {
         if (devices == null) return current;

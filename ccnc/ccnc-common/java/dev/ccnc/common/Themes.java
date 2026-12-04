@@ -132,6 +132,8 @@ public final class Themes {
             if (cur != null && cur.moveToFirst()) {
                 id = cur.getString(0);
                 accent = cur.getInt(1);
+                int m = cur.getColumnIndex(Snow.PREF);
+                Bg.motion(m < 0 || cur.getInt(m) != 0);   // 한글판: 움직이는 배경
             }
         } catch (Throwable ignored) { // ccNC Home not installed: default theme
         } finally {

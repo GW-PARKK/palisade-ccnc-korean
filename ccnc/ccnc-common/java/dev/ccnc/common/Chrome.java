@@ -1,7 +1,6 @@
 package dev.ccnc.common;
 
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -38,9 +37,30 @@ public final class Chrome {
     }
 
 
-    /** Bluetooth state for the status glyph; a missing permission must never take the app down. */
-    static boolean btOn(BluetoothAdapter ad) {
-        try { return ad != null && ad.isEnabled(); } catch (Throwable t) { return false; }
+    private static volatile boolean bt;
+    private static volatile long btAsked;
+
+    /**
+     * 한글판: 블루투스 표시는 기능이 켜졌을 때가 아니라 기기가 연결됐을 때만 보인다. 홈이 알고 있는 것을 뒤에서 묻고
+     * (5초에 한 번까지), 달라졌으면 다시 그린다.
+     */
+    static boolean btOn(final View v) {
+        long now = android.os.SystemClock.uptimeMillis();
+        if (btAsked == 0 || now - btAsked > 5000) {
+            btAsked = now;
+            final Context c = v.getContext().getApplicationContext();
+            new Thread("ccncBt") { @Override public void run() {
+                boolean on = false;
+                android.database.Cursor q = null;
+                try {
+                    q = c.getContentResolver().query(android.net.Uri.parse("content://dev.ccnc.home.theme/bt"), null, null, null, null);
+                    on = q != null && q.moveToFirst() && "connected".equals(q.getColumnName(0)) && q.getInt(0) != 0;
+                } catch (Throwable ignored) {
+                } finally { if (q != null) q.close(); }
+                if (on != bt) { bt = on; v.postInvalidate(); }
+            } }.start();
+        }
+        return bt;
     }
 
     private Chrome() {}
@@ -102,9 +122,7 @@ public final class Chrome {
                 float right = w - 22 * dp, apW = ap.isEmpty() ? 0 : ampm.measureText(ap) + 3 * dp, tW = time.measureText(t);
                 if (!ap.isEmpty()) c.drawText(ap, right - apW + 3 * dp, base, ampm);
                 c.drawText(t, right - apW - tW, base, time);
-                BluetoothAdapter ad = null;
-                try { ad = BluetoothAdapter.getDefaultAdapter(); } catch (Throwable ignored) {}
-                if (btOn(ad)) {
+                if (btOn(this)) {
                     float cx = right - apW - tW - 20 * dp, cy = base - 7 * dp, s = 8 * dp;
                     Path q = new Path();
                     q.moveTo(cx - s * 0.55f, cy - s * 0.45f); q.lineTo(cx + s * 0.5f, cy + s * 0.45f); q.lineTo(cx, cy + s);
@@ -146,7 +164,15 @@ public final class Chrome {
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
             Intent ours = new Intent(i).setPackage(HOME_PKG);
             c.startActivity(c.getPackageManager().resolveActivity(ours, 0) != null ? ours : i);
+            if (c instanceof Activity) fade((Activity) c);
         } catch (Throwable ignored) {}
+    }
+
+    /** 한글판: 지금 시작한 화면 전환을 겹치며 바뀌게 한다(홈으로 갈 때는 시스템이 앱의 CcncFade를 쓰지 않는다). */
+    public static void fade(Activity a) {
+        String p = a.getPackageName();
+        int in = a.getResources().getIdentifier("ccnc_in", "anim", p), hold = a.getResources().getIdentifier("ccnc_hold", "anim", p);
+        if (in != 0 && hold != 0) a.overridePendingTransition(in, hold);
     }
 
     private static void openMedia(Activity a) {
@@ -557,9 +583,7 @@ public final class Chrome {
             float tW = time.measureText(t);
             if (!ap.isEmpty()) c.drawText(ap, right - apW + 3f * dp, base, ampm);
             c.drawText(t, right - apW - tW, base, time);
-            BluetoothAdapter ad = null;
-            try { ad = BluetoothAdapter.getDefaultAdapter(); } catch (Throwable ignored) {}
-            if (btOn(ad)) glyph(c, right - apW - tW - 22f * dp, base - 8f * dp, 9f * dp);
+            if (btOn(this)) glyph(c, right - apW - tW - 22f * dp, base - 8f * dp, 9f * dp);
         }
 
         private void glyph(Canvas c, float cx, float cy, float s) {

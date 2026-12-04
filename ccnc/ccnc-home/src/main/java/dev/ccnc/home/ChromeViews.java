@@ -1,6 +1,5 @@
 package dev.ccnc.home;
 
-import android.bluetooth.BluetoothAdapter;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
@@ -86,6 +85,12 @@ final class ChromeViews {
             return super.onTouchEvent(e);
         }
 
+        /** 한글판: 블루투스 표시는 기능이 켜졌을 때가 아니라 기기가 연결됐을 때만 보인다. */
+        void setBluetooth(boolean connected) {
+            if (connected != btOn) { btOn = connected; invalidate(); }
+        }
+        private boolean btOn;
+
         /** 0 on the welcome page (its own big clock), 1 on the app pages; in between while swiping. */
         void setClockAlpha(float a) {
             a = Math.max(0f, Math.min(1f, a));
@@ -147,8 +152,7 @@ final class ChromeViews {
             c.drawText(ap, right - apW + 3f * dp, base, ampm);
             c.drawText(t, right - apW - tW, base, time);
 
-            BluetoothAdapter a = BluetoothAdapter.getDefaultAdapter();
-            if (a != null && a.isEnabled()) drawBt(c, right - apW - tW - 22f * dp, base - 9f * dp, 9f * dp);
+            if (btOn) drawBt(c, right - apW - tW - 22f * dp, base - 9f * dp, 9f * dp);
         }
 
         private void drawBt(Canvas c, float cx, float cy, float s) {
