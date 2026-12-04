@@ -34,7 +34,7 @@
 
 ## 화면 미리보기
 
-에뮬레이터에서 찍은 화면입니다. 날씨, 방송국, 재생 중인 곡은 예시이며, 홈 메뉴는 확인용으로 모두 켜 둔 상태입니다.
+에뮬레이터에서 찍은 화면입니다. 날씨, 방송국, 재생 중인 곡, 연락처, 집·회사 주소는 예시이며, 홈 메뉴는 확인용으로 모두 켜 둔 상태입니다.
 
 ### 기본 테마: ccNC 네뷸라
 
@@ -55,6 +55,10 @@
 <td><img src="docs/screenshots/nebula-weather.jpg" alt="날씨"><br>날씨</td>
 <td><img src="docs/screenshots/nebula-climate.jpg" alt="공조"><br>공조</td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/nebula-navi.jpg" alt="내비게이션"><br>내비게이션</td>
+<td><img src="docs/screenshots/nebula-search.jpg" alt="내비게이션 한글 검색"><br>내비게이션 한글 검색</td>
+</tr>
 </table>
 
 ### 크리스마스 겨울밤
@@ -74,6 +78,10 @@
 <td><img src="docs/screenshots/christmas-radio.jpg" alt="크리스마스 라디오"><br>라디오</td>
 <td><img src="docs/screenshots/christmas-weather.jpg" alt="크리스마스 날씨"><br>날씨</td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/christmas-menu3.jpg" alt="크리스마스 순정 메뉴"><br>홈에 더한 순정 메뉴</td>
+<td><img src="docs/screenshots/christmas-select.jpg" alt="테마 고르기"><br>테마 고르기</td>
+</tr>
 </table>
 
 <details>
@@ -89,12 +97,11 @@
 <td><img src="docs/screenshots/nebula-stations.jpg" alt="라디오 방송 목록"><br>라디오 방송 목록</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/nebula-navi.jpg" alt="내비게이션"><br>내비게이션</td>
+<td><img src="docs/screenshots/nebula-phone.jpg" alt="전화"><br>전화</td>
 <td><img src="docs/screenshots/nebula-quick.jpg" alt="퀵 컨트롤"><br>퀵 컨트롤(홈에서 위쪽을 쓸어내림)</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/christmas-cards.jpg" alt="크리스마스 카드 그림 20장"><br>크리스마스: 카드 그림 20장</td>
-<td><img src="docs/screenshots/christmas-select.jpg" alt="테마 고르기"><br>테마 고르기</td>
+<td colspan="2"><img src="docs/screenshots/christmas-cards.jpg" alt="크리스마스 카드 그림 20장"><br>크리스마스: 카드 그림 20장</td>
 </tr>
 </table>
 
