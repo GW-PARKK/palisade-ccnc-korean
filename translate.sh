@@ -43,11 +43,12 @@ for apk in "$W/pkg/files/apks/"*.apk; do
 done
 rm -f "$W/key.pk8"
 
-echo "== 버전 올리고 재패키징"
-sed -i "s/^package-version=.*/package-version=$PKG_VER/" "$W/pkg/NEMESIS.data"
+echo "== 버전 올리고 이름 붙여 재패키징"
+# 설치 화면에 보이는 이름 끝에 "By PKW"를 붙인다(id는 그대로). sed -i.bak은 GNU와 맥 모두에서 된다.
+sed -i.bak -e "s/^package-version=.*/package-version=$PKG_VER/" -e "s/^name=.*/& By PKW/" "$W/pkg/NEMESIS.data"; rm -f "$W/pkg/NEMESIS.data.bak"
 mkdir -p "$W/usb/packages"
 (cd "$W/pkg" && zip -q -r -X "$W/usb/packages/ccnc.gen5w.zip" .)
-cp "$W/src/NEMESIS.data" "$W/usb/NEMESIS.data"
+sed "s/^name=.*/& By PKW/" "$W/src/NEMESIS.data" > "$W/usb/NEMESIS.data"
 rm -f "$OUT/$OUT_NAME"
 (cd "$W/usb" && zip -q -r -X "$OUT/$OUT_NAME" NEMESIS.data packages)
 ls -l "$OUT/$OUT_NAME"

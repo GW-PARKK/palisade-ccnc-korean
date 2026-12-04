@@ -41,6 +41,8 @@ public final class CarMedia {
 
     /** ModeConstants.ModeType.BLUETOOTH. */
     public static final int MODE_BLUETOOTH = 0x36;
+    /** ModeConstants.ModeType: USB music, iPod, CarPlay, Android Auto. */
+    private static final int MODE_USB = 0x31, MODE_IPOD = 0x34, MODE_CARPLAY = 0x73, MODE_ANDROID_AUTO = 0x74;
     /** ModeConstants.ModeType on this unit: FM1, FM2, AM, SiriusXM. */
     public static final int MODE_FM = 0x2, MODE_FM2 = 0x3, MODE_AM = 0x4, MODE_SXM = 0xd;
 
@@ -139,8 +141,10 @@ public final class CarMedia {
      * Whether a now-playing feed ({@code com.hkmc.*.widgetupdate}) is from the source that has the audio. A source
      * that isn't playing still sends the odd update (CarPlay's cover or position while the radio plays), which would
      * otherwise take over the now-playing chip. Radio, SiriusXM and Bluetooth feeds count only while that source
-     * plays; while one of those plays, the other feeds don't count. Anything else (CarPlay, Android Auto, USB) is
-     * accepted unless radio or Bluetooth plays. True when the mode service can't be read. Cached for a second.
+     * plays; while one of those plays, the other feeds don't count. The same goes for CarPlay and Android Auto:
+     * Android Auto sends the title only when the track changes, so one update from another source would leave the
+     * chip empty until the next track. Other sources are accepted while none of those plays. True when the mode
+     * service can't be read. Cached for a second.
      */
     public static boolean isCurrentSource(Context ctx, String action) {
         if (action == null) return true;
@@ -169,7 +173,17 @@ public final class CarMedia {
         if (t != null) i.putExtra("filename", t);
     }
 
-    private static boolean matches(int m, String action) {
+    /**
+     * An update of the playing source whose title is empty (a phone sends one while it loads the next track) says
+     * nothing about the track: drop its track fields, so the screens keep the one they show. Its position still counts.
+     */
+    public static void keepTrack(Intent i) {
+        if (!i.hasExtra("filename") || clean(i.getStringExtra("filename")) != null) return;
+        if (i.hasExtra("valid_media") && !i.getBooleanExtra("valid_media", true)) return;   // "no track", said outright
+        for (String k : new String[]{"filename", "artist_name", "album_name", "artwork_raw_image", "audio_total_time"}) i.removeExtra(k);
+    }
+
+    static boolean matches(int m, String action) {
         if (m < 0) return true;
         int stock = stockMode(action);
         if (stock != 0) return m == stock;
@@ -179,6 +193,10 @@ public final class CarMedia {
         if (isRadioMode(m)) return radioFeed;
         if (m == MODE_SXM) return sxmFeed;
         if (m == MODE_BLUETOOTH) return btFeed;
+        boolean carPlayFeed = action.contains("dipoaudio"), androidAutoFeed = action.contains("gpmaudio");
+        if (m == MODE_CARPLAY) return carPlayFeed;
+        if (m == MODE_ANDROID_AUTO) return androidAutoFeed;
+        if ((m == MODE_USB || m == MODE_IPOD) && (carPlayFeed || androidAutoFeed)) return false;
         return !radioFeed && !sxmFeed && !btFeed && !action.contains("radio.dab");
     }
 

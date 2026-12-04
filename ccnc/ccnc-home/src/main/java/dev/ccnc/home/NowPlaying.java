@@ -74,6 +74,7 @@ final class NowPlaying {
     private void handle(Intent i) {
         if (!dev.ccnc.common.CarMedia.isCurrentSource(ctx, i.getAction())) return;   // a source that isn't playing
         dev.ccnc.common.CarMedia.stockTitle(i);
+        dev.ccnc.common.CarMedia.keepTrack(i);
         if (!i.getAction().equals(action)) { action = i.getAction(); title = null; artist = null; art = null; valid = false; logoKey = null; }
         live = action.contains("radio");
         if (live) { radio(i); return; }

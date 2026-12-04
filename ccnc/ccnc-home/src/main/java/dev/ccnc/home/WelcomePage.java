@@ -217,7 +217,7 @@ final class WelcomePage extends View {
         int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
         String g = hour < 5 ? "Good night" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
         String who = driver != null ? driver : owner(phoneName);
-        if (who != null) g += ", " + who;
+        if (who != null) g += ", " + who + (who.endsWith("님") ? "" : "님");
         greet.setTextSize(30f * dp);
         fit(greet, g, leftW);
         c.drawText(TextUtils.ellipsize(g, greet, leftW, TextUtils.TruncateAt.END).toString(), side, h * 0.22f, greet);

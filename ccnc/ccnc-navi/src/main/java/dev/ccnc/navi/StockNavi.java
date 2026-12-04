@@ -60,7 +60,11 @@ final class StockNavi {
 
     // ---- opening the stock map ----
 
-    /** Opens the map, then (optionally) sends one of the hub shortcuts so it lands on that screen. */
+    /**
+     * Opens the map, then (optionally) sends one of the hub shortcuts so it lands on that screen. For the map itself
+     * pass null: the stock app goes to the map when it's opened without a mode. NAVI_SHORTCUT is the car's NAV
+     * (search / route) key, so sent while the map is up it leaves the map for the search / route menu.
+     */
     static boolean openMap(final Context c, final String shortcut) {
         final Context app = c.getApplicationContext();
         try {
@@ -93,7 +97,7 @@ final class StockNavi {
             c.sendBroadcast(i);
         } catch (Throwable t) {
             Log.w(TAG, "route: broadcast failed (" + t + "), opening the stock map");
-            return openMap(c, "NAVI_SHORTCUT");
+            return openMap(c, null);
         }
         Log.i(TAG, "route: sent ACTION_ROUTE_SEARCH " + where(p));
         Places.addRecent(c, p);
@@ -167,7 +171,7 @@ final class StockNavi {
                 if (answered[0]) return;
                 if ("route".equals(what)) {
                     Log.w(TAG, "route hand-off unanswered after " + ANSWER_MS + " ms: FALLBACK, opening the stock map");
-                    openMap(app, "NAVI_SHORTCUT");
+                    openMap(app, null);
                 } else {
                     Log.w(TAG, what + " unanswered after " + ANSWER_MS + " ms");
                 }

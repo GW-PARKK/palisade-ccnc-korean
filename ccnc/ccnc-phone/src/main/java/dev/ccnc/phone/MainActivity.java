@@ -82,15 +82,17 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         dialer.start();
+        retries = 0;
         h.postDelayed(new Runnable() { @Override public void run() { refreshDevice(); } }, 1200);
         loadData();
     }
 
-    @Override protected void onPause() { dialer.stop(); super.onPause(); }
+    @Override protected void onPause() { h.removeCallbacks(retry); retries = 99; dialer.stop(); super.onPause(); }
 
     private void refreshDevice() {
         deviceName = dialer.deviceName();
         showTab(-2);
+        loadData();   // again, now that the connected phone is known
     }
 
     // ---- tabs ----
@@ -128,6 +130,10 @@ public final class MainActivity extends Activity {
 
     // ---- data ----
 
+    private boolean loaded;
+    private int retries;
+    private final Runnable retry = new Runnable() { @Override public void run() { loadData(); } };
+
     private void loadData() {
         new Thread(new Runnable() {
             @Override public void run() {
@@ -135,66 +141,106 @@ public final class MainActivity extends Activity {
                 final List<Row> c = loadContacts();
                 runOnUiThread(new Runnable() {
                     @Override public void run() {
-                        recents = r; contacts = c;
+                        recents = r; contacts = c; loaded = true;
                         showTab(-2);
+                        // Just connected: the unit is still downloading the phone's contacts.
+                        h.removeCallbacks(retry);
+                        if (c.isEmpty() && retries++ < 20) h.postDelayed(retry, 3000);
                     }
                 });
             }
         }).start();
     }
 
+    /**
+     * The call log as the stock phone app reads it: the connected phone's downloaded calls (they carry no length, so
+     * their time is shown instead). Elsewhere (no such columns, or nothing there) the plain call log.
+     */
     private List<Row> loadRecents() {
+        String addr = dialer.deviceAddress();
+        List<Row> out = loadCalls("date_daudio", "account_type IS 'com.hkmc.bluetooth' AND NOT (download=2)"
+                + (addr.matches("[0-9A-Fa-f:]{17}") ? " AND account_name IS '" + addr + "'" : ""));
+        if (out.isEmpty()) out = loadCalls(CallLog.Calls.DATE, null);
+        android.util.Log.i(Dialer.TAG, "call log rows: " + out.size());
+        return out;
+    }
+
+    private List<Row> loadCalls(String dateColumn, String where) {
         List<Row> out = new ArrayList<Row>();
         Cursor c = null;
         try {
             c = getContentResolver().query(CallLog.Calls.CONTENT_URI,
-                    new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DURATION},
-                    null, null, CallLog.Calls.DATE + " DESC");
+                    new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DURATION, dateColumn},
+                    where, null, CallLog.Calls.DATE + " DESC");
             while (c != null && c.moveToNext() && out.size() < 200) {
                 Row r = new Row();
                 r.number = nz(c.getString(0));
                 r.name = nz(c.getString(1));
                 if (r.name.isEmpty()) r.name = r.number;
                 int type = c.getInt(2);
-                r.icon = type == CallLog.Calls.OUTGOING_TYPE ? "bt_ic_list_01_send.png"
+                boolean sent = type == CallLog.Calls.OUTGOING_TYPE || type == 5;   // 5: also a dialled call (stock "dialled" tab)
+                r.icon = sent ? "bt_ic_list_01_send.png"
                         : type == CallLog.Calls.INCOMING_TYPE ? "bt_ic_list_01_rcv.png" : "bt_ic_list_01_missed.png";
-                r.right = type == CallLog.Calls.MISSED_TYPE ? "" : fmtDur(c.getLong(3));
-                r.name = (type == CallLog.Calls.OUTGOING_TYPE ? "\u0001" : "") + r.name; // marker, stripped below
+                long len = c.getLong(3);
+                r.right = len > 0 && type != CallLog.Calls.MISSED_TYPE ? fmtDur(len) : fmtWhen(c.getLong(4));
+                r.name = (sent ? "\u0001" : "") + r.name; // marker, stripped below
                 out.add(r);
             }
         } catch (Throwable t) {
-            android.util.Log.w(Dialer.TAG, "call log unavailable", t);
+            android.util.Log.w(Dialer.TAG, "call log unavailable (" + where + "): " + t);
         } finally { if (c != null) c.close(); }
-        android.util.Log.i(Dialer.TAG, "call log rows: " + out.size());
         return out;
     }
 
+    /** Today's calls by time, older ones by date. */
+    private String fmtWhen(long ms) {
+        if (ms <= 0) return "";
+        return android.text.format.DateUtils.formatDateTime(this, ms, android.text.format.DateUtils.isToday(ms)
+                ? android.text.format.DateUtils.FORMAT_SHOW_TIME
+                : android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_NUMERIC_DATE | android.text.format.DateUtils.FORMAT_NO_YEAR);
+    }
+
+    /**
+     * The unit's Bluetooth contacts provider takes the selection of data/phones as the digits to look for
+     * (phone_number LIKE '%<selection>%'), so no selection means "numbers containing null", which is none:
+     * an empty one gives them all. It also returns its own columns, whatever is asked for.
+     */
     private List<Row> loadContacts() {
-        List<Row> out = loadPhones(BT_CONTACTS);
+        List<Row> out = loadPhones(BT_CONTACTS, "");
         android.util.Log.i(Dialer.TAG, "bt contacts rows: " + out.size());
+        if (out.isEmpty()) out = loadPhones(BT_CONTACTS, null);
         if (out.isEmpty()) {
-            out = loadPhones(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI.toString());
+            out = loadPhones(android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI.toString(), null);
             android.util.Log.i(Dialer.TAG, "phone contacts rows: " + out.size());
         }
         return out;
     }
 
-    private List<Row> loadPhones(String uri) {
+    private List<Row> loadPhones(String uri, String where) {
         List<Row> out = new ArrayList<Row>();
         Cursor c = null;
         try {
             c = getContentResolver().query(Uri.parse(uri), new String[]{"display_name", "data1"},
-                    null, null, "display_name COLLATE NOCASE ASC");
-            while (c != null && c.moveToNext() && out.size() < 3000) {
+                    where, null, "display_name COLLATE NOCASE ASC");
+            if (c == null) return out;
+            int name = column(c, "display_name_alt", "display_name", 0), number = column(c, "phone_number", "data1", 1);
+            while (c.moveToNext() && out.size() < 5000) {
                 Row r = new Row();
-                r.name = nz(c.getString(0));
-                r.number = nz(c.getString(1));
+                r.number = nz(c.getString(number));
+                r.name = nz(c.getString(name));
+                if (r.name.trim().isEmpty()) r.name = r.number;
                 out.add(r);
             }
         } catch (Throwable t) {
             android.util.Log.w(Dialer.TAG, "contacts unavailable at " + uri + ": " + t);
         } finally { if (c != null) c.close(); }
         return out;
+    }
+
+    private static int column(Cursor c, String a, String b, int otherwise) {
+        int i = c.getColumnIndex(a);
+        if (i < 0) i = c.getColumnIndex(b);
+        return i < 0 ? otherwise : i;
     }
 
     private static String nz(String s) { return s == null ? "" : s; }
@@ -303,7 +349,14 @@ public final class MainActivity extends Activity {
 
     private View contactsPane() {
         FrameLayout f = new FrameLayout(this) {
-            @Override protected void onDraw(Canvas c) { drawInfo(c, 1448); }
+            @Override protected void onDraw(Canvas c) {
+                drawInfo(c, 1448);
+                if (!loaded || !contacts.isEmpty()) return;
+                Paint p = tp(36, false, Palette.SUBTEXT);
+                p.setTextAlign(Paint.Align.CENTER);
+                text(c, "No contacts downloaded from the phone.", p, 726, 214, 0);
+                text(c, "Allow contact sharing in the phone's Bluetooth settings.", p, 726, 270, 0);
+            }
         };
         f.setWillNotDraw(false);
         ListBox l = new ListBox(this);

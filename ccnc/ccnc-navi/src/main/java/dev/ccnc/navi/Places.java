@@ -28,11 +28,33 @@ final class Places {
 
     static synchronized List<Place> recents(Context c) { return list(c, RECENT); }
 
-    static synchronized List<Place> favorites(Context c) { return list(c, FAV); }
+    /** 한글판: ccNC에 저장한 즐겨찾기 다음에 순정 내비의 즐겨찾기를 보여 준다(같은 곳은 한 번만). */
+    static synchronized List<Place> favorites(Context c) {
+        List<Place> l = list(c, FAV);
+        for (Place s : StockPlaces.favorites(c)) {
+            boolean dup = false;
+            for (Place p : l) if (p.near(s)) { dup = true; break; }
+            if (!dup) l.add(s);
+        }
+        return l;
+    }
 
-    static synchronized Place home(Context c) { return one(c, HOME); }
+    /** 한글판: ccNC에서 따로 정한 집(회사)이 없으면 순정 내비에 등록한 것을 쓴다. */
+    static synchronized Place home(Context c) { Place p = one(c, HOME); return p != null ? p : StockPlaces.home(c); }
 
-    static synchronized Place work(Context c) { return one(c, WORK); }
+    static synchronized Place work(Context c) { Place p = one(c, WORK); return p != null ? p : StockPlaces.work(c); }
+
+    /** ccNC에서 직접 정한 값인지(순정 값은 ccNC에서 지울 수 없다). */
+    static synchronized boolean ownHome(Context c) { return one(c, HOME) != null; }
+
+    static synchronized boolean ownWork(Context c) { return one(c, WORK) != null; }
+
+    /** 순정 내비의 즐겨찾기에만 있는 곳인지. */
+    static synchronized boolean stockFavorite(Context c, Place p) {
+        if (isFavorite(c, p)) return false;
+        for (Place s : StockPlaces.favorites(c)) if (s.near(p)) return true;
+        return false;
+    }
 
     static synchronized void setHome(Context c, Place p) { putOne(c, HOME, p); }
 

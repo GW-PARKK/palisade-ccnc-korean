@@ -52,6 +52,8 @@ public final class SearchActivity extends Activity {
     }
 
     private String query = "";
+    /** query의 마지막 글자가 조합 중인 한글이다. */
+    private boolean composing;
     private int tab = TAB_RECENT;
     private final List<Row> rows = new ArrayList<Row>();
     private Place here;
@@ -60,6 +62,7 @@ public final class SearchActivity extends Activity {
     private Pinned pinned;
     private RowAdapter adapter;
     private ListView list;
+    private StockPlaces.Watch stockPlaces;
 
     private final BroadcastReceiver gps = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -99,6 +102,7 @@ public final class SearchActivity extends Activity {
         kp.topMargin = Board.px(this, 14);
         kb.addView(new Keyboard(this, new Keyboard.Listener() {
             @Override public void onText(String s) { type(s); }
+            @Override public void onJamo(char j) { jamo(j); }
             @Override public void onDelete(boolean all) { delete(all); }
             @Override public void onSearch() { submit(); }
         }), kp);
@@ -141,9 +145,11 @@ public final class SearchActivity extends Activity {
         super.onResume();
         try { registerReceiver(gps, new IntentFilter(StockNavi.GPS)); } catch (Throwable t) { Log.w(StockNavi.TAG, "gps: " + t); }
         rebuild(); // the DestinationReceiver may have added a recent meanwhile
+        stockPlaces = new StockPlaces.Watch(this, new Runnable() { @Override public void run() { rebuild(); } });
     }
 
     @Override protected void onPause() {
+        if (stockPlaces != null) { stockPlaces.stop(); stockPlaces = null; }
         try { unregisterReceiver(gps); } catch (IllegalArgumentException ignored) {}
         super.onPause();
     }
@@ -155,7 +161,15 @@ public final class SearchActivity extends Activity {
 
     // ---- typing ----
 
+    private void jamo(char j) {
+        if (query.length() >= 80) return;
+        query = Hangul.add(query, j, composing);
+        composing = true;
+        rebuild();
+    }
+
     private void type(String s) {
+        composing = false;
         if (query.length() >= 80) return;
         if (s.equals(" ") && (query.isEmpty() || query.endsWith(" "))) return;
         boolean wordStart = query.isEmpty() || query.endsWith(" ");
@@ -165,7 +179,9 @@ public final class SearchActivity extends Activity {
 
     private void delete(boolean all) {
         if (query.isEmpty()) return;
-        query = all ? "" : query.substring(0, query.length() - 1);
+        int n = query.length();
+        query = all ? "" : Hangul.delete(query, composing);
+        composing &= query.length() == n;
         rebuild();
     }
 
@@ -205,8 +221,8 @@ public final class SearchActivity extends Activity {
             List<Place> seen = new ArrayList<Place>();
             // Home and Work are found by their own name too ("ho" finds Home).
             String ql = q.toLowerCase(java.util.Locale.US);
-            if (home != null && (home.matches(q) || "home".startsWith(ql))) { rows.add(special(HOME, home)); seen.add(home); }
-            if (work != null && (work.matches(q) || "work".startsWith(ql))) { rows.add(special(WORK, work)); seen.add(work); }
+            if (home != null && (home.matches(q) || "home".startsWith(ql) || "집".startsWith(q))) { rows.add(special(HOME, home)); seen.add(home); }
+            if (work != null && (work.matches(q) || "work".startsWith(ql) || "회사".startsWith(q))) { rows.add(special(WORK, work)); seen.add(work); }
             List<Place> all = new ArrayList<Place>(favs);
             all.addAll(Places.recents(this));
             for (Place p : all) {
@@ -255,7 +271,7 @@ public final class SearchActivity extends Activity {
 
     /** "Name · Address" of a saved Home/Work (the row title is already Home or Work). */
     private static String describe(Place p, String label) {
-        String n = p.name.equals(label) ? "" : p.name;
+        String n = p.name.equals(label) || p.name.equals("Home".equals(label) ? "집" : "회사") ? "" : p.name;
         if (!n.isEmpty() && !p.address.isEmpty()) return n + " \u00B7 " + p.address;
         if (!n.isEmpty()) return n;
         if (!p.address.isEmpty()) return p.address;
@@ -298,15 +314,18 @@ public final class SearchActivity extends Activity {
         labels.add("Navigate"); acts.add(new Runnable() { @Override public void run() { route(p); } });
         labels.add("Show on Map"); acts.add(new Runnable() { @Override public void run() { StockNavi.showOnMap(SearchActivity.this, p); } });
         if (r.type == HOME || r.type == WORK) {
-            labels.add(r.type == HOME ? "Clear Home" : "Clear Work");
+            // 순정 내비에 등록한 집(회사)은 순정 내비에서만 지운다.
+            if (r.type == HOME ? Places.ownHome(this) : Places.ownWork(this)) labels.add(r.type == HOME ? "Clear Home" : "Clear Work");
             acts.add(new Runnable() { @Override public void run() {
                 if (r.type == HOME) Places.setHome(SearchActivity.this, null); else Places.setWork(SearchActivity.this, null);
                 rebuild();
             } });
         } else {
             final boolean fav = Places.isFavorite(this, p);
-            labels.add(fav ? "Remove from Favorites" : "Add to Favorites");
-            acts.add(new Runnable() { @Override public void run() { Places.toggleFavorite(SearchActivity.this, p); rebuild(); } });
+            if (!Places.stockFavorite(this, p)) {
+                labels.add(fav ? "Remove from Favorites" : "Add to Favorites");
+                acts.add(new Runnable() { @Override public void run() { Places.toggleFavorite(SearchActivity.this, p); rebuild(); } });
+            }
             labels.add("Set as Home"); acts.add(new Runnable() { @Override public void run() { Places.setHome(SearchActivity.this, p); rebuild(); } });
             labels.add("Set as Work"); acts.add(new Runnable() { @Override public void run() { Places.setWork(SearchActivity.this, p); rebuild(); } });
             if (query.isEmpty() && tab == TAB_RECENT) {

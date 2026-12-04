@@ -57,6 +57,16 @@ final class Dialer {
         return "";
     }
 
+    /** Bluetooth address of the phone connected over hands-free, or "" when none/unreadable. */
+    String deviceAddress() {
+        if (proxy == null) return "";
+        try {
+            java.util.List<?> l = (java.util.List<?>) proxy.getClass().getMethod("getConnectedDevices").invoke(proxy);
+            if (l != null && !l.isEmpty()) return ((android.bluetooth.BluetoothDevice) l.get(0)).getAddress();
+        } catch (Throwable t) { Log.w(TAG, "device address unavailable", t); }
+        return "";
+    }
+
     boolean ready() { return proxy != null; }
 
     /** Returns null on success, or a short reason. */

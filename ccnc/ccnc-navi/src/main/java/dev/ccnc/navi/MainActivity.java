@@ -36,6 +36,7 @@ public final class MainActivity extends Activity {
     private int guidance = StockNavi.UNKNOWN;
     private Place destination, home, work;
     private boolean plugIn;
+    private StockPlaces.Watch stockPlaces;
 
     private final BroadcastReceiver chargerReceiver = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
@@ -82,9 +83,15 @@ public final class MainActivity extends Activity {
         f.addAction(StockNavi.DEST_INFO);
         registerReceiver(stateReceiver, f);
         hub.invalidate();
+        stockPlaces = new StockPlaces.Watch(this, new Runnable() { @Override public void run() {
+            home = Places.home(MainActivity.this);
+            work = Places.work(MainActivity.this);
+            hub.invalidate();
+        } });
     }
 
     @Override protected void onPause() {
+        if (stockPlaces != null) { stockPlaces.stop(); stockPlaces = null; }
         try { unregisterReceiver(chargerReceiver); } catch (IllegalArgumentException ignored) {}
         try { unregisterReceiver(stateReceiver); } catch (IllegalArgumentException ignored) {}
         handler.removeCallbacksAndMessages(null);
@@ -95,6 +102,13 @@ public final class MainActivity extends Activity {
 
     private void search(int tab) {
         startActivity(new Intent(this, SearchActivity.class).putExtra(SearchActivity.EXTRA_TAB, tab));
+    }
+
+    /** 집, 회사 타일의 둘째 줄: 주소, 없으면 이름(타일 제목과 같으면 안내 문구). */
+    private static String saved(Place p, String label) {
+        if (p == null) return "Not Set";
+        if (!p.address.isEmpty()) return p.address;
+        return p.name.isEmpty() || p.name.equals(label) ? "Tap to Go" : p.name;
     }
 
     private void goSaved(Place p, String label) {
@@ -168,7 +182,7 @@ public final class MainActivity extends Activity {
             if (guiding() && destination != null) mapSub = "목적지: " + destination.title();
             else if (guiding()) mapSub = "Guidance on";
             tile(c, 60f, top, 460f, 440f, "navi", "Map", mapSub,
-                    new Runnable() { @Override public void run() { StockNavi.openMap(MainActivity.this, "NAVI_SHORTCUT"); } },
+                    new Runnable() { @Override public void run() { StockNavi.openMap(MainActivity.this, null); } },
                     new Runnable() { @Override public void run() { mapMenu(); } }, true);
             if (guiding()) { // a Cancel Route pill in the Map tile's top right
                 float pw = 190, ph = 56, pl = mx(60f + 460f - pw - 24f, pw), pt = top + 32f;
@@ -182,10 +196,10 @@ public final class MainActivity extends Activity {
             tile(c, 550f, low, 400f, 205f, "*star", "Saved Places", null,
                     new Runnable() { @Override public void run() { search(SearchActivity.TAB_FAVORITES); } }, null, false);
 
-            tile(c, 980f, top, 400f, 205f, "navi_home", "Home", home != null ? home.subtitle().isEmpty() ? home.title() : home.subtitle() : "Not Set",
+            tile(c, 980f, top, 400f, 205f, "navi_home", "Home", saved(home, "집"),
                     new Runnable() { @Override public void run() { goSaved(home, "Home"); } },
                     new Runnable() { @Override public void run() { search(SearchActivity.TAB_RECENT); } }, false);
-            tile(c, 980f, low, 400f, 205f, "navi_office", "Work", work != null ? work.subtitle().isEmpty() ? work.title() : work.subtitle() : "Not Set",
+            tile(c, 980f, low, 400f, 205f, "navi_office", "Work", saved(work, "회사"),
                     new Runnable() { @Override public void run() { goSaved(work, "Work"); } },
                     new Runnable() { @Override public void run() { search(SearchActivity.TAB_RECENT); } }, false);
 

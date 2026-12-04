@@ -99,6 +99,8 @@
  "Available": "사용 가능",
  "Enter a number": "번호 입력",
  "Enter phone number.": "전화번호를 입력하세요.",
+ "No contacts downloaded from the phone.": "휴대폰에서 받은 연락처가 없습니다.",
+ "Allow contact sharing in the phone's Bluetooth settings.": "휴대폰의 블루투스 설정에서 연락처 공유를 허용해 주세요.",
  "No phone connected": "연결된 휴대폰 없음",
  "Recently Called Numbers": "최근 통화 목록",
  "The phone didn't accept the call": "휴대폰이 통화를 수락하지 않았습니다",

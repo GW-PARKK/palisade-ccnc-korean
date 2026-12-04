@@ -226,6 +226,7 @@ public final class Chrome {
         private void onFeed(Intent i) {
             if (!CarMedia.isCurrentSource(getContext(), i.getAction())) return;   // a source that isn't playing
             CarMedia.stockTitle(i);
+            CarMedia.keepTrack(i);
             if (!i.getAction().equals(action)) { action = i.getAction(); title = ""; artist = ""; art = null; pos = 0; dur = 0; logoKey = null; }
             if (action.contains("radio")) {   // radio / SiriusXM: the station, no cover or progress
                 String[] t = CarMedia.radioText(i);

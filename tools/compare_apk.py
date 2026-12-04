@@ -12,7 +12,7 @@ CHANGED = re.compile(r"""Ldev/ccnc/(
     |home/(AppRepo|CardView|ChromeViews|Curated|HardKeyReceiver|HomeActivity|MediaNotificationBlocker|NowPlaying|QuickControl|StockMenus|StoreCheckReceiver|Theme|ThemeStore|WelcomePage)
     |common/(Art|CarMedia|ChristmasArt|Chrome|NinePatchArt|NowPlayingArt|Popup|QuickCar|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
     |media/(MainActivity|StockSources|VehicleSource)
-    |climate/ClimateView|navi/(CategoriesActivity|Keyboard|MainActivity|SearchActivity|StockNavi)|phone/(MainActivity|Pic)
+    |climate/ClimateView|navi/(CategoriesActivity|Hangul|Keyboard|MainActivity|Places|SearchActivity|StockNavi|StockPlaces)|phone/(Dialer|MainActivity|Pic)
         |profile/MainActivity|radio/(DemoBackend|Favorites|HkmcBackend|MainActivity|Radio|RadioView|Stations)
     |weather/(Feed|MainActivity|WeatherView)
     )(\$\w+)*;""", re.X)

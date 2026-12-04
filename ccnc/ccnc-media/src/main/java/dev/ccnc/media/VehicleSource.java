@@ -81,7 +81,10 @@ final class VehicleSource implements Media.Source, RemoteController.OnClientUpda
         for (String[] f : FEEDS) if (f[0].equals(i.getAction())) src = f[1];
         if (src == null) return;
         if (CarMedia.stockMode(i.getAction()) != 0 && !CarMedia.isCurrentSource(ctx, i.getAction())) return;   // not playing
+        // Another source's update while a track is shown: only if that source really plays now.
+        if (state.title != null && !src.equals(state.source) && !CarMedia.isCurrentSource(ctx, i.getAction())) return;
         CarMedia.stockTitle(i);
+        CarMedia.keepTrack(i);
         Bundle x = i.getExtras();
         Log.i(TAG, "feed " + i.getAction() + " " + (x == null ? "{}" : keysOf(x)));
         if (src != null && !src.equals(state.source)) { state.source = src; state.art = null; state.title = null; state.artist = null; state.album = null; }
