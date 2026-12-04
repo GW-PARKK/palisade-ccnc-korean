@@ -55,12 +55,8 @@ jobs:
       - name: Clean key
         if: always()
         run: rm -f "$RUNNER_TEMP/key.pem"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ccnc-gen5w-KR-src-usb
-          path: out/ccnc-gen5w-KR-src-usb.zip
-          if-no-files-found: error
-      - name: Release
+      # 설치 파일은 공개하지 않는다: 저장소 주인만 보이는 초안(draft) 릴리스로만 올리고, 누구나 받을 수 있는 Artifacts에는 넣지 않는다.
+      - name: Draft release
         if: github.ref == 'refs/heads/main'
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
@@ -88,7 +84,7 @@ jobs:
           2. `ccnc-gen5w-KR-src-usb.zip`을 exFAT/FAT32 USB 루트에 풀기 (`NEMESIS.data`와 `packages`가 루트에 보여야 함)
           3. 정차 상태에서 USB를 꽂고 NEMESIS에서 설치 → 재시작 → USB 뽑기
           N
-          gh release create "v$PKG_VER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+          gh release create "v$PKG_VER" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
             --title "ccNC 한글판 $PKG_VER" --notes-file "$RUNNER_TEMP/notes.md" out/ccnc-gen5w-KR-src-usb.zip
       - uses: actions/upload-artifact@v4
         if: always()
