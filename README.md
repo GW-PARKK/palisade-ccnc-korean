@@ -163,7 +163,7 @@
 
 ## 설치
 
-> **지금은 설치 파일을 배포하지 않습니다.** 소스만 공개합니다. 아래는 설치 파일을 이미 가지고 있을 때의 방법입니다.
+> 설치 파일은 [릴리스 v2.0.6.118](https://github.com/GW-PARKK/palisade-ccnc-korean/releases/tag/v2.0.6.118)에서 `ccnc-gen5w-KR-src-usb.zip`을 받으세요.
 
 ### 준비물
 
