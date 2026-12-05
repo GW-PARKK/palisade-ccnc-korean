@@ -57,8 +57,8 @@ import javax.net.ssl.X509TrustManager;
  *   install  download <base>/<zip> (the pack's NEMESIS package zip), size + SHA-256 must match the signed index,
  *            unpack only files/theme/* entries that a pack may contain (theme.json, the 1920x720 wallpaper, 90x90 icons,
  *            .mp4 videos; size limits, no path tricks) into a temp folder, check theme.json's id, then swap it in.
- *   updates  never automatic: Home only tells the owner (StoreCheckReceiver on Wi-Fi), Settings > Screen Theme >
- *            Theme Store installs.
+ *   updates  never automatic, and nothing is checked in the background: the index is fetched when the owner opens
+ *            Settings > Screen Theme > Theme Store, which also installs.
  * Android 4.4: TLS 1.2 is switched on by hand and the roots GitHub needs (USERTrust, ISRG...) ship in assets.
  */
 final class ThemeStore {

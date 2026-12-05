@@ -26,7 +26,9 @@ final class ThemeStorePage {
 
     private static final Uri BASE = Uri.parse("content://dev.ccnc.home.theme");
     private static final Handler ui = new Handler(Looper.getMainLooper());
-    private static boolean askedOnce;
+    /** 이 화면을 열 때 조회한다. 조회 중에도 화면을 여러 번 다시 그리므로 1분 안에는 다시 묻지 않는다. */
+    private static final long AGAIN = 60 * 1000L;
+    private static long asked;
 
     static final class Theme {
         String id, name, author, github, version, description, brands, installed, state;
@@ -50,11 +52,11 @@ final class ThemeStorePage {
             p.value("ccNC 홈을 새 버전으로 바꿔야 합니다", null, null);
             return;
         } finally { if (c != null) c.close(); }
-        if (fetched == 0 && !refreshing && !askedOnce) { askedOnce = true; call(ctx, "store_refresh", null); refreshing = true; }
-
         final List<Theme> list = themes(ctx);
         boolean busy = refreshing;
         for (Theme t : list) if (t.state != null && !t.state.startsWith("error")) busy = true;
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (!busy && (asked == 0 || now - asked > AGAIN)) { asked = now; call(ctx, "store_refresh", null); busy = refreshing = true; }
 
         p.heading("ccNC 테마 스토어");
         final String status = refreshing ? "테마 확인 중\u2026"
@@ -63,7 +65,7 @@ final class ThemeStorePage {
                 : (fresh + updates == 0 ? "모두 최신입니다" : (fresh > 0 ? "새 테마 " + fresh + "개" : "") + (fresh > 0 && updates > 0 ? " \u00b7 " : "")
                    + (updates > 0 ? "업데이트 " + updates + "개" : ""));
         p.value("테마 확인", new Fn.Str() { @Override public String get() { return status; } }, new Fn.Act() {
-            @Override public void run(Host h) { call(ctx, "store_refresh", null); poll(h, 600); }
+            @Override public void run(Host h) { asked = android.os.SystemClock.elapsedRealtime(); call(ctx, "store_refresh", null); poll(h, 600); }
         });
         String brand = dev.ccnc.common.Fonts.brand(ctx);
         for (final Theme t : list) {

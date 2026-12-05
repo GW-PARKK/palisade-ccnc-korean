@@ -13,9 +13,8 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Quick Control: the stock brightness backups in Settings.System, as ccNC Setup writes them -->
     <uses-permission android:name="android.permission.WRITE_SETTINGS" />
-    <!-- ccNC Theme Store: downloads theme packs over Wi-Fi (ThemeStore, StoreCheckReceiver). -->
+    <!-- ccNC Theme Store: downloads theme packs, only while its page is used (ThemeStore). -->
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application android:name="dev.ccnc.common.CcncApp"
         android:label="ccNC Home"
@@ -58,12 +57,6 @@
                 <action android:name="android.service.notification.NotificationListenerService" />
             </intent-filter>
         </service>
-        <!-- Checks the ccNC Theme Store when the head unit joins Wi-Fi (never installs by itself). -->
-        <receiver android:name=".StoreCheckReceiver" android:exported="false">
-            <intent-filter>
-                <action android:name="android.net.conn.CONNECTIVITY_CHANGE" />
-            </intent-filter>
-        </receiver>
         <!-- Default profile and auto-advance on the stock start-up profile screen (StartupProfile). -->
         <receiver android:name=".StartupProfile" android:exported="true">
             <intent-filter>

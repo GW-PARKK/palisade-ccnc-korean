@@ -10,7 +10,7 @@ CHANGED = re.compile(r"""Ldev/ccnc/(
         |sections/(Vehicle(Fix|Level|Section|SectionUsm)|Button(Section|SectionStock)|General(Section|Stock)|Display(Section|Cluster)
             |Bluetooth(Section|SectionDevices)|(DataNetwork|DeviceConnections|Sound|Theme|UserProfile|VoiceRecognition)Section|ThemeStorePage))
     |home/(AppRepo|BarProbe|CardView|ChromeViews|Curated|HardKeyReceiver|HomeActivity|MapNowPlaying|MediaNotificationBlocker|NowPlaying|PhoneInfo|QuickControl|SnowView|StockMenus|StoreCheckReceiver|Theme|ThemeProvider|ThemeStore|VolumeOsdService|WelcomePage)
-    |common/(Art|Bg|CarMedia|ChristmasArt|Chrome|NinePatchArt|NowPlayingArt|Popup|QuickCar|Snow|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
+    |common/(Art|Bg|CarMedia|ChristmasArt|Chrome|DevMenu|NinePatchArt|NowPlayingArt|Popup|QuickCar|Snow|StartupChooser|StartupScreen|Themes|Tint|WeatherFeed)
     |media/(MainActivity|StockSources|VehicleSource)
     |climate/ClimateView|navi/(CategoriesActivity|Hangul|Keyboard|MainActivity|Places|SearchActivity|StockNavi|StockPlaces)|phone/(Dialer|MainActivity|Pic)
         |profile/MainActivity|radio/(DemoBackend|Favorites|HkmcBackend|MainActivity|Radio|RadioView|Stations)
@@ -59,6 +59,7 @@ decode(off, o); decode(new, n)
 man = [set(l.strip() for l in open(os.path.join(d, "AndroidManifest.xml"), encoding="utf-8")
            if not l.startswith("<?xml") and "<manifest" not in l) for d in (o, n)]
 man[1] = {l for l in man[1] if "com.hkmc.intent.action.SETUP_SHORTCUT" not in l}   # 한글판: SETUP 버튼을 받는 줄
+man[0] = {l for l in man[0] if not re.search(r"\.StoreCheckReceiver|CONNECTIVITY_CHANGE", l) and not (name == "home" and "ACCESS_NETWORK_STATE" in l)}   # 한글판: 테마 스토어 자동 확인을 없앰
 row("매니페스트 줄", *man)
 A, B = scan(o), scan(n)
 row("클래스", A[0], B[0]); row("메서드", A[1], B[1]); row("문자열", A[2], B[2])

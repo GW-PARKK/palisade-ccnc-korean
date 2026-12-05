@@ -64,11 +64,11 @@ public final class DevMenu {
      * supported; its tool records the result in /data/ccnc/livepatch/<step> (applied | unsupported).
      */
     private static final String[][] PATCHES = {
-            {"volume", "Volume Strip Off", "/system/framework/automotive-service.odex", "f426a78f829b935005995b4f998863ca"},
-            {"sideosd", "Side Popups Off", "/system/app/RightScreenHome.odex", "0b04470678194ab7e5bf626de3738001"},
-            {"climate", "Climate Buttons", "/system/app/HKMC_Climate.odex", "364fe54acec3998d06ad53c44e7056d7"},
-            {"consent", "Start-Up Chooser", "/system/priv-app/SystemUI.odex", ""},
-            {"welcome", "Startup Video", "/system/app/WelcomeGoodbye.apk", ""},
+            {"volume", "순정 음량창 끄기", "/system/framework/automotive-service.odex", "f426a78f829b935005995b4f998863ca"},
+            {"sideosd", "오른쪽 팝업 끄기", "/system/app/RightScreenHome.odex", "0b04470678194ab7e5bf626de3738001"},
+            {"climate", "공조 버튼 연결", "/system/app/HKMC_Climate.odex", "364fe54acec3998d06ad53c44e7056d7"},
+            {"consent", "시작 프로필 화면", "/system/priv-app/SystemUI.odex", ""},
+            {"welcome", "시작 영상", "/system/app/WelcomeGoodbye.apk", ""},
     };
     private static final String LP_DIR = DIR + "/livepatch";
 
@@ -137,9 +137,9 @@ public final class DevMenu {
             head.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout titles = new LinearLayout(a);
             titles.setOrientation(LinearLayout.VERTICAL);
-            titles.addView(text("Developer", 24, Palette.TEXT, Fonts.SEMIBOLD));
+            titles.addView(text("개발자 메뉴", 24, Palette.TEXT, Fonts.SEMIBOLD));
             String fw = prop("ro.build.product2");
-            titles.addView(text(cap(Fonts.brand(a)) + "  ·  " + (fw == null ? "unknown firmware" : fw), 14, Palette.SUBTEXT, Fonts.REGULAR));
+            titles.addView(text(brandName(a) + "  ·  " + (fw == null ? "펌웨어 알 수 없음" : fw), 14, Palette.SUBTEXT, Fonts.REGULAR));
             head.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView close = text("✕", 24, Palette.TEXT, Fonts.REGULAR);
             close.setPadding(px(12), 0, px(4), 0);
@@ -152,7 +152,7 @@ public final class DevMenu {
             // Left: menu.
             LinearLayout menu = new LinearLayout(a);
             menu.setOrientation(LinearLayout.VERTICAL);
-            String[] names = {"Status", "CPU Usage", "Compatibility", "Export Logs", "Reboot"};
+            String[] names = {"상태", "CPU 사용량", "호환성", "로그 내보내기", "재부팅"};
             tabs = new TextView[names.length];
             for (int i = 0; i < names.length; i++) {
                 final int idx = i;
@@ -165,7 +165,7 @@ public final class DevMenu {
             // Footer at the bottom of the menu column: version and credit.
             menu.addView(new View(a), new LinearLayout.LayoutParams(1, 0, 1f));
             String hv = version("dev.ccnc.home");
-            TextView credit = text("ccNC" + (hv == null ? "" : " " + hv) + "\nBuilt by Jacob Pantuso", 13, Palette.SUBTEXT, Fonts.REGULAR);
+            TextView credit = text("ccNC" + (hv == null ? "" : " " + hv) + "\n만든 사람: PKW", 13, Palette.SUBTEXT, Fonts.REGULAR);
             credit.setPadding(px(16), 0, px(8), px(2));
             menu.addView(credit);
             LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(-2, -1);
@@ -290,32 +290,32 @@ public final class DevMenu {
             Collections.sort(ps, new java.util.Comparator<PackageInfo>() {
                 @Override public int compare(PackageInfo x, PackageInfo y) { return x.packageName.compareTo(y.packageName); }
             });
-            for (PackageInfo p : ps) row(p.packageName.substring(9), p.versionName, 0);
-            row("Theme", themeId(), 0);
-            row("Brand", cap(Fonts.brand(a)), 0);
-            heading("System Patches");
+            for (PackageInfo p : ps) row(appName(p.packageName.substring(9)), p.versionName, 0);
+            row("테마", themeId(), 0);
+            row("브랜드", brandName(a), 0);
+            heading("시스템 패치");
             final TextView[] pv = new TextView[PATCHES.length];
-            for (int i = 0; i < PATCHES.length; i++) pv[i] = row(PATCHES[i][1], "checking…", 0);
-            heading("Tools");
-            row("NEMESIS CLI", new File(NEMESIS[1]).exists() ? "present" : "missing", new File(NEMESIS[1]).exists() ? GOOD : BAD);
+            for (int i = 0; i < PATCHES.length; i++) pv[i] = row(PATCHES[i][1], "확인 중…", 0);
+            heading("도구");
+            row("NEMESIS 명령 도구", new File(NEMESIS[1]).exists() ? "있음" : "없음", new File(NEMESIS[1]).exists() ? GOOD : BAD);
             boolean tools = new File(DIR + "/verify.sh").exists() && new File(NEMESIS[0]).exists();
-            row("Dev tools (" + DIR + ")", tools ? "installed" : "missing", tools ? GOOD : WARN);
+            row("개발자 도구 (" + DIR + ")", tools ? "설치됨" : "없음", tools ? GOOD : WARN);
             boolean hmg = new File("/system/xbin/hmgapid").exists() || new File("/system/bin/hmgapid").exists() || new File("/data/hmgapi").exists();
-            row("HMG-API", hmg ? "present" : "not found", 0);
-            heading("Device");
-            row("Firmware", prop("ro.build.product2"), 0);
-            row("Android", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")", 0);
-            row("Uptime", dur(SystemClock.elapsedRealtime()), 0);
+            row("HMG-API", hmg ? "있음" : "없음", 0);
+            heading("기기");
+            row("펌웨어", prop("ro.build.product2"), 0);
+            row("안드로이드", android.os.Build.VERSION.RELEASE + " (API " + android.os.Build.VERSION.SDK_INT + ")", 0);
+            row("켜진 시간", dur(SystemClock.elapsedRealtime()), 0);
             long[] m = meminfo();
-            row("Memory", m == null ? null : (m[1] / 1024) + " MB free of " + (m[0] / 1024) + " MB", 0);
+            row("메모리", m == null ? null : freeOf(m[1] / 1024, m[0] / 1024), 0);
             try {
                 android.os.StatFs s = new android.os.StatFs("/data");
                 long free = (long) s.getAvailableBlocks() * s.getBlockSize(), tot = (long) s.getBlockCount() * s.getBlockSize();
-                row("Storage (/data)", (free >> 20) + " MB free of " + (tot >> 20) + " MB", free < (200L << 20) ? WARN : 0);
+                row("저장 공간 (/data)", freeOf(free >> 20, tot >> 20), free < (200L << 20) ? WARN : 0);
             } catch (Throwable ignored) { }
-            heading("Stock Home");
-            note("Opens the Gen5W's own home screen, e.g. to reach something only it has. Press Home to come back.");
-            button("Open Stock Home", new View.OnClickListener() { @Override public void onClick(View v) { openStockHome(a); dismiss(); } });
+            heading("순정 홈");
+            note("순정 홈 화면을 엽니다. 순정 홈에만 있는 기능을 쓸 때 사용하세요. 홈 버튼을 누르면 돌아옵니다.");
+            button("순정 홈 열기", new View.OnClickListener() { @Override public void onClick(View v) { openStockHome(a); dismiss(); } });
             patchStates(0, pv);
         }
 
@@ -356,22 +356,22 @@ public final class DevMenu {
                 names.put(pid, cmd == null || cmd.length() == 0 ? st.substring(st.indexOf('(') + 1, close) : cmd);
             }
             content.removeAllViews();
-            heading("Processor");
+            heading("프로세서");
             if (now == null) {
-                row("Total", "not readable on this device", WARN);
+                row("전체", "이 기기에서는 읽을 수 없음", WARN);
             } else if (lastCpu == null) {
-                row("Total", "measuring…", 0);
+                row("전체", "측정 중…", 0);
             } else {
                 long busy = (now[0] - now[1]) - (lastCpu[0] - lastCpu[1]), total = now[0] - lastCpu[0];
                 int pct = total > 0 ? (int) (100 * busy / total) : 0;
-                row("Total", pct + " %", pct > 85 ? BAD : pct > 60 ? WARN : GOOD);
+                row("전체", pct + " %", pct > 85 ? BAD : pct > 60 ? WARN : GOOD);
             }
-            row("Cores", String.valueOf(Runtime.getRuntime().availableProcessors()), 0);
+            row("코어", Runtime.getRuntime().availableProcessors() + "개", 0);
             String load = read("/proc/loadavg");
-            row("Load (1 / 5 / 15 min)", load == null ? null : load.trim().replaceAll("^(\\S+) (\\S+) (\\S+).*", "$1 / $2 / $3"), 0);
+            row("부하 (1분 / 5분 / 15분)", load == null ? null : load.trim().replaceAll("^(\\S+) (\\S+) (\\S+).*", "$1 / $2 / $3"), 0);
             long[] m = meminfo();
-            row("Memory free", m == null ? null : (m[1] / 1024) + " MB of " + (m[0] / 1024) + " MB", m != null && m[1] < 60 * 1024 ? WARN : 0);
-            heading("Busiest Processes (Last 2 s)");
+            row("메모리", m == null ? null : freeOf(m[1] / 1024, m[0] / 1024), m != null && m[1] < 60 * 1024 ? WARN : 0);
+            heading("CPU를 많이 쓰는 프로세스 (최근 2초)");
             if (lastCpu != null && now != null && !lastProc.isEmpty()) {
                 long total = Math.max(1, now[0] - lastCpu[0]);
                 List<long[]> top = new ArrayList<long[]>();
@@ -390,9 +390,9 @@ public final class DevMenu {
                     String name = names.get((int) t[0]);
                     row(name + "  (" + t[0] + ")", pct + " %", name != null && name.startsWith("dev.ccnc") ? Palette.ACCENT : 0);
                 }
-                if (top.isEmpty()) note("Nothing used the CPU.");
+                if (top.isEmpty()) note("CPU를 쓴 프로세스가 없습니다.");
             } else {
-                note(now == null ? "This Android doesn't let apps read /proc." : "Measuring…");
+                note(now == null ? "이 안드로이드에서는 앱이 /proc을 읽을 수 없습니다." : "측정 중…");
             }
             lastCpu = now;
             lastProc = procNow;
@@ -402,68 +402,66 @@ public final class DevMenu {
 
         void compat() {
             String fw = prop("ro.build.product2");
-            heading("Head Unit");
-            row("Firmware", fw, 0);
-            row("Brand", cap(Fonts.brand(a)) + "  (" + brandSource() + ")", 0);
+            heading("헤드유닛");
+            row("펌웨어", fw, 0);
+            row("브랜드", brandName(a) + "  (" + brandSource() + ")", 0);
             android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
             boolean screen = dm.widthPixels == 1920 && dm.heightPixels >= 700;
-            row("Screen", dm.widthPixels + " x " + dm.heightPixels + " @ " + dm.densityDpi + " dpi", screen ? GOOD : WARN);
-            heading("System Patches on This Firmware");
-            note("LivePatch fits each patch to this firmware when it installs. A patch that installs successfully is supported.");
+            row("화면", dm.widthPixels + " x " + dm.heightPixels + " @ " + dm.densityDpi + " dpi", screen ? GOOD : WARN);
+            heading("이 펌웨어의 시스템 패치");
+            note("설치할 때 LivePatch가 각 패치를 이 펌웨어에 맞춥니다. 설치된 패치는 지원되는 패치입니다.");
             final TextView[] pv = new TextView[PATCHES.length];
-            for (int i = 0; i < PATCHES.length; i++) pv[i] = row(PATCHES[i][1], "checking…", 0);
+            for (int i = 0; i < PATCHES.length; i++) pv[i] = row(PATCHES[i][1], "확인 중…", 0);
             patchStates(2, pv);
-            heading("Car Services");
-            row("Climate (DATC)", has(service("DATC_SERVICE", "com.hkmc.micom.datc")), 0);
-            row("Seats / wheel (USM)", has(service("USM_SERVICE", "com.hkmc.micom.usm")), 0);
-            row("EV (HEVManager)", has(cls("com.hkmc.hev.HEVManager")), 0);
-            row("Audio (MicomAudioManager)", has(cls("com.hkmc.media.MicomAudioManager")), 0);
-            heading("Stock Apps ccNC Uses");
+            heading("차량 서비스");
+            row("공조 (DATC)", has(service("DATC_SERVICE", "com.hkmc.micom.datc")), 0);
+            row("시트 / 핸들 (USM)", has(service("USM_SERVICE", "com.hkmc.micom.usm")), 0);
+            row("전기차 (HEVManager)", has(cls("com.hkmc.hev.HEVManager")), 0);
+            row("오디오 (MicomAudioManager)", has(cls("com.hkmc.media.MicomAudioManager")), 0);
+            heading("ccNC가 쓰는 순정 앱");
             String[][] apps = {
-                    {"com.android.settings", "Setup"},
-                    {"com.android.vehiclesettings", "Vehicle Settings"},
-                    {"com.hkmc.daudio.app.ev3", "EV"},
-                    {"com.hkmc.telematics.service.apps.climate", "Climate"},
-                    {"com.daudio.app.phoneprojection", "Phone projection"},
-                    {"com.tcc.iap2server", "iAP2 (CarPlay)"},
+                    {"com.android.settings", "환경설정"},
+                    {"com.android.vehiclesettings", "차량 설정"},
+                    {"com.hkmc.daudio.app.ev3", "전기차"},
+                    {"com.hkmc.telematics.service.apps.climate", "공조"},
+                    {"com.daudio.app.phoneprojection", "폰 프로젝션"},
+                    {"com.tcc.iap2server", "iAP2 (카플레이)"},
             };
             for (String[] p : apps) {
                 String v = version(p[0]);
-                row(p[1], v == null ? "not installed" : v, v == null ? WARN : GOOD);
+                row(p[1], v == null ? "설치 안 됨" : v, v == null ? WARN : GOOD);
             }
         }
 
-        String has(boolean b) { return b ? "available" : "not found"; }
+        String has(boolean b) { return b ? "있음" : "없음"; }
 
         // ---- Export Logs ----
 
         void checks() {
-            heading("Export Logs");
-            note("Saves a summary of this car and ccNC, and the head unit's recent logs, to \"ccNC logs/\" on the USB "
-                    + "stick. Send that folder with a bug report. Phone names, Bluetooth addresses, phone numbers, locations, "
-                    + "the VIN and similar details are removed first (SANITIZED.txt lists what). Look the files over before "
-                    + "sharing them.");
+            heading("로그 내보내기");
+            note("차와 ccNC의 요약, 헤드유닛의 최근 기록을 USB의 \"ccNC logs/\" 폴더에 저장합니다. 문제를 알릴 때 이 폴더를 "
+                    + "보내세요. 휴대폰 이름, 블루투스 주소, 전화번호, 위치, 차대번호 같은 정보는 먼저 지웁니다"
+                    + "(지운 항목은 SANITIZED.txt에 있습니다). 보내기 전에 파일 내용을 한번 확인하세요.");
             final String usb = usbStick();
             if (usb == null) {
-                note("Insert a USB stick to export logs.");
-                TextView b = button("Export Logs", new View.OnClickListener() { @Override public void onClick(View v) { select(3); } });
+                note("로그를 내보내려면 USB를 꽂으세요.");
+                TextView b = button("로그 내보내기", new View.OnClickListener() { @Override public void onClick(View v) { select(3); } });
                 b.setAlpha(0.4f);
             } else {
-                note("USB stick: " + usb);
-                button("Export Logs", new View.OnClickListener() { @Override public void onClick(View v) {
+                note("USB 위치: " + usb);
+                button("로그 내보내기", new View.OnClickListener() { @Override public void onClick(View v) {
                     if (usbStick() == null) { select(3); return; }   // pulled out since
                     exportLogs();
                 } });
             }
-            heading("Without Root");
-            button("Quick Self-Check", new View.OnClickListener() { @Override public void onClick(View v) { selfCheck(); } });
+            heading("루트 권한 없이");
+            button("간단 점검", new View.OnClickListener() { @Override public void onClick(View v) { selfCheck(); } });
         }
 
         void exportLogs() {
             content.removeAllViews();
-            heading("Exporting Logs…");
-            note("Collecting the logs, removing personal information, then writing them to the USB stick. This can take "
-                    + "up to a minute.");
+            heading("로그 내보내는 중…");
+            note("기록을 모아 개인 정보를 지운 뒤 USB에 저장합니다. 1분쯤 걸릴 수 있습니다.");
             final String[] r = new String[2];
             bg(3, new Runnable() { @Override public void run() {
                 r[1] = summary(a);
@@ -471,14 +469,14 @@ public final class DevMenu {
             } }, new Runnable() { @Override public void run() {
                 content.removeAllViews();
                 boolean ok = r[0] != null && r[0].startsWith("Ran through");
-                heading(ok ? "Logs Exported" : "Logs Not Exported");
+                heading(ok ? "로그를 내보냈습니다" : "로그를 내보내지 못했습니다");
                 if (ok) {
                     String dir = null;
                     for (String l : r[0].split("\n")) if (l.startsWith("DIR ")) dir = l.substring(4);
-                    note("Saved to " + (dir == null ? "the USB stick" : dir) + ". Wait a moment before removing the stick.");
+                    note("저장한 곳: " + (dir == null ? "USB" : dir) + "\n잠시 기다렸다가 USB를 뽑으세요.");
                 } else {
-                    note("Writing to the USB stick needs NEMESIS root:\n" + r[0]);
-                    heading("Summary");
+                    note("USB에 저장하려면 NEMESIS 루트 권한이 필요합니다.\n" + r[0]);
+                    heading("요약");
                     note(r[1]);
                 }
             } });
@@ -486,17 +484,17 @@ public final class DevMenu {
 
         /** What an app can check on its own: ccNC apps installed and opening, theme provider, patch files. */
         void selfCheck() {
-            heading("Quick Self-Check");
+            heading("간단 점검");
             PackageManager pm = a.getPackageManager();
             String[] apps = {"home", "settings", "climate", "media", "weather", "phone", "radio", "voicememo", "profile", "ev", "navi"};
             for (String s : apps) {
                 String p = "dev.ccnc." + s;
                 String v = version(p);
                 boolean launch = v != null && pm.getLaunchIntentForPackage(p) != null;
-                row(s, v == null ? "not installed" : launch ? v : v + " (no launcher)", v == null ? WARN : launch ? GOOD : BAD);
+                row(appName(s), v == null ? "설치 안 됨" : launch ? v : v + " (열 수 없음)", v == null ? WARN : launch ? GOOD : BAD);
             }
             String th = themeId();
-            row("Theme provider", th == null ? "no answer" : th, th == null ? BAD : GOOD);
+            row("테마 연결", th == null ? "응답 없음" : th, th == null ? BAD : GOOD);
         }
 
         // ---- Reboot ----
@@ -519,15 +517,15 @@ public final class DevMenu {
             bg.setStroke(Math.max(1, (int) dp), Palette.BORDER);
             box.setBackgroundDrawable(bg);
             box.setPadding(px(32), px(26), px(32), px(24));
-            box.addView(text("Reboot Headunit?", 24, Palette.TEXT, Fonts.SEMIBOLD));
-            TextView body = text("The headunit will be unavailable for up to a minute. Confirm below.", 17, Palette.SUBTEXT, Fonts.REGULAR);
+            box.addView(text("헤드유닛을 재부팅할까요?", 24, Palette.TEXT, Fonts.SEMIBOLD));
+            TextView body = text("재부팅하는 1분 정도는 헤드유닛을 쓸 수 없습니다.", 17, Palette.SUBTEXT, Fonts.REGULAR);
             body.setPadding(0, px(10), 0, px(22));
             box.addView(body);
             LinearLayout btns = new LinearLayout(a);
             btns.setGravity(Gravity.RIGHT);
-            TextView cancel = pill("Cancel", Popup.softFill());
+            TextView cancel = pill("취소", Popup.softFill());
             cancel.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Chrome.beep(a); d.dismiss(); } });
-            TextView ok = pill("Reboot", BAD);
+            TextView ok = pill("재부팅", BAD);
             ok.setTextColor(0xFFFFFFFF); // white on the red button in every theme
             ok.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { Chrome.beep(a); d.dismiss(); reboot(); } });
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(px(160), px(56));
@@ -552,16 +550,16 @@ public final class DevMenu {
         }
 
         void reboot() {
-            tabs[4].setText("Rebooting…");
+            tabs[4].setText("재부팅 중…");
             new Thread(new Runnable() { @Override public void run() {
                 final String r = root("setprop sys.powerctl reboot", 15000);
                 ui.postDelayed(new Runnable() { @Override public void run() {
                     // Still here: it didn't work.
-                    tabs[4].setText("Reboot");
+                    tabs[4].setText("재부팅");
                     tabs[4].setTextColor(Palette.TEXT);
                     tab = -1;
                     content.removeAllViews();
-                    heading("Reboot Didn't Happen");
+                    heading("재부팅하지 못했습니다");
                     note(r);
                 } }, 5000);
             } }, "ccncReboot").start();
@@ -574,21 +572,21 @@ public final class DevMenu {
     static String summary(Context c) {
         StringBuilder b = new StringBuilder();
         java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss Z", Locale.US);
-        b.append("ccNC log export ").append(f.format(new java.util.Date())).append('\n');
-        b.append("\n[Head unit]\n");
+        b.append("ccNC 로그 ").append(f.format(new java.util.Date())).append('\n');
+        b.append("\n[헤드유닛]\n");
         for (String k : new String[]{"ro.build.product2", "ro.build.display.id", "ro.build.version.release", "ro.product.model",
                 "ro.product.device", "persist.sys.climate.rhd", "persist.sys.ccnc.rhd", "persist.sys.language", "persist.sys.country"}) {
             b.append(k).append(" = ").append(prop(k)).append('\n');
         }
-        b.append("brand = ").append(Fonts.brand(c)).append(" (").append(brandSource()).append(")\n");
-        b.append("right-hand drive = ").append(Drive.rhd(c)).append('\n');
+        b.append("브랜드 = ").append(Fonts.brand(c)).append(" (").append(brandSource()).append(")\n");
+        b.append("오른쪽 핸들 = ").append(Drive.rhd(c)).append('\n');
         android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        b.append("screen = ").append(dm.widthPixels).append('x').append(dm.heightPixels).append(" @ ").append(dm.densityDpi).append(" dpi\n");
-        b.append("uptime = ").append(dur(SystemClock.elapsedRealtime())).append('\n');
+        b.append("화면 = ").append(dm.widthPixels).append('x').append(dm.heightPixels).append(" @ ").append(dm.densityDpi).append(" dpi\n");
+        b.append("켜진 시간 = ").append(dur(SystemClock.elapsedRealtime())).append('\n');
         long[] m = meminfo();
-        if (m != null) b.append("memory = ").append(m[1] / 1024).append(" MB free of ").append(m[0] / 1024).append(" MB\n");
-        b.append("theme = ").append(themeId()).append('\n');
-        b.append("\n[ccNC and stock packages]\n");
+        if (m != null) b.append("메모리 = ").append(freeOf(m[1] / 1024, m[0] / 1024)).append('\n');
+        b.append("테마 = ").append(themeId()).append('\n');
+        b.append("\n[ccNC와 순정 패키지]\n");
         PackageManager pm = c.getPackageManager();
         List<String> lines = new ArrayList<String>();
         for (PackageInfo p : pm.getInstalledPackages(0)) {
@@ -600,21 +598,21 @@ public final class DevMenu {
         }
         Collections.sort(lines);
         for (String l : lines) b.append(l).append('\n');
-        b.append("\n[System patches]\n");
+        b.append("\n[시스템 패치]\n");
         String mounts = readAll("/proc/mounts");
         for (int i = 0; i < PATCHES.length; i++) b.append(PATCHES[i][1]).append(" = ").append(patchState(i, mounts)[0]).append('\n');
-        b.append("\n[Car services]\n");
+        b.append("\n[차량 서비스]\n");
         b.append("DATC = ").append(service("DATC_SERVICE", "com.hkmc.micom.datc")).append('\n');
         b.append("USM = ").append(service("USM_SERVICE", "com.hkmc.micom.usm")).append('\n');
         b.append("HEVManager = ").append(cls("com.hkmc.hev.HEVManager")).append('\n');
-        b.append("\n[Profiles]\n");
+        b.append("\n[프로필]\n");
         try {
-            b.append("active = ").append(Profiles.active(c)).append(", key = ").append(Profiles.keyProfile(c)).append('\n');
-            b.append("default = ").append(Profiles.setting(c, "default_profile", -1)).append(", auto-advance = ")
+            b.append("현재 = ").append(Profiles.active(c)).append(", 키 = ").append(Profiles.keyProfile(c)).append('\n');
+            b.append("기본 = ").append(Profiles.setting(c, "default_profile", -1)).append(", 자동 넘김 = ")
                     .append(Profiles.setting(c, "auto_advance", 3)).append('\n');
         } catch (Throwable t) { b.append(t).append('\n'); }
-        b.append("\n[Tools]\n");
-        b.append("NEMESIS CLI = ").append(new File(NEMESIS[1]).exists()).append(", dev tools = ").append(new File(DIR + "/verify.sh").exists()).append('\n');
+        b.append("\n[도구]\n");
+        b.append("NEMESIS 명령 도구 = ").append(new File(NEMESIS[1]).exists()).append(", 개발자 도구 = ").append(new File(DIR + "/verify.sh").exists()).append('\n');
         return b.toString();
     }
 
@@ -628,7 +626,7 @@ public final class DevMenu {
      */
     static String writeLogs(Context c, String summary) {
         String usb = usbStick();
-        if (usb == null) return "No USB stick.";
+        if (usb == null) return "USB가 없습니다.";
         String stamp = new java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new java.util.Date());
         File cache = c.getCacheDir();
         File raw = new File(cache, "ccnc-raw"), clean = new File(cache, "ccnc-clean");
@@ -664,18 +662,18 @@ public final class DevMenu {
                     + "ls \"$D\" | wc -l\n"
                     + "exit 0\n");
         } catch (Throwable t) {
-            return "Couldn't prepare the export: " + t;
+            return "내보내기를 준비하지 못했습니다: " + t;
         }
         try {
             String r = root("sh " + collect.getAbsolutePath() + " " + raw.getAbsolutePath(), 180000);
             if (!r.startsWith("Ran through") || !r.contains("collected")) return r;
             // Clean every file the root step collected, plus ccNC's own summary.
             deleteTree(clean);
-            if (!clean.mkdirs()) return "Couldn't make " + clean;
+            if (!clean.mkdirs()) return "폴더를 만들지 못했습니다: " + clean;
             LogScrub scrub = new LogScrub(c);
             write(new File(raw, "summary.txt"), summary);
             File[] files = raw.listFiles();
-            if (files == null || files.length == 0) return "The collected logs couldn't be read (" + raw + ").";
+            if (files == null || files.length == 0) return "모은 기록을 읽지 못했습니다 (" + raw + ").";
             for (File f : files) if (f.isFile()) scrub.harvest(f);     // names first, so every file loses them
             for (File f : files) {
                 if (f.isFile()) scrub.file(f, new File(clean, f.getName()));
@@ -687,7 +685,7 @@ public final class DevMenu {
             return r;
         } catch (Throwable t) {
             Log.w(TAG, "export logs", t);
-            return "Export failed: " + t;
+            return "내보내지 못했습니다: " + t;
         } finally {
             // Whatever happened, no raw or cleaned copy stays behind in the app's storage.
             root("rm -rf " + raw.getAbsolutePath() + " " + clean.getAbsolutePath(), 15000);
@@ -717,11 +715,11 @@ public final class DevMenu {
     public static String root(String cmd, long timeoutMs) {
         StringBuilder why = new StringBuilder();
         for (String bin : NEMESIS) {
-            if (!new File(bin).exists()) { why.append(bin).append(": missing\n"); continue; }
+            if (!new File(bin).exists()) { why.append(bin).append(": 없음\n"); continue; }
             // The daemon copy is made at install; after a NEMESIS update it's an old CLI, so it's skipped until the
             // next ccNC install copies it again.
             if (bin.equals(NEMESIS[0]) && new File(bin).length() != new File(NEMESIS[1]).length()) {
-                why.append(bin).append(": older than the installed NEMESIS, skipped\n");
+                why.append(bin).append(": 설치된 NEMESIS보다 옛 버전이라 건너뜀\n");
                 continue;
             }
             try {
@@ -753,12 +751,12 @@ public final class DevMenu {
                 Log.i(TAG, bin + " root -c '" + cmd + "' -> " + code + "\n" + o);
                 boolean refused = o.contains("Permission denied") || o.contains("not allowed") || o.contains("daemon not running");
                 if (code == 0 && !refused) return "Ran through " + bin + " (exit 0)\n" + o.trim();
-                why.append(bin).append(timedOut ? ": timed out after " + timeoutMs / 1000 + " s" : ": exit " + code).append(' ').append(o.trim()).append('\n');
+                why.append(bin).append(timedOut ? ": " + timeoutMs / 1000 + "초 안에 끝나지 않음" : ": 종료 코드 " + code).append(' ').append(o.trim()).append('\n');
             } catch (Throwable t) {
                 why.append(bin).append(": ").append(t.getMessage()).append('\n');
             }
         }
-        return "No NEMESIS root for ccNC:\n" + why.toString().trim();
+        return "ccNC가 NEMESIS 루트 권한을 쓸 수 없습니다.\n" + why.toString().trim();
     }
 
     // ---- helpers ----
@@ -787,12 +785,12 @@ public final class DevMenu {
         // a cached result): a mount alone may be another package's patch of the same file.
         String lp = read(LP_DIR + "/" + PATCHES[i][0]);
         lp = lp == null ? "" : lp.trim();
-        if (lp.equals("applied")) return mounted ? new Object[]{"Active", GOOD} : new Object[]{"Installed, restart to apply", WARN};
-        if (lp.equals("unsupported")) return new Object[]{mounted ? "Not supported here (another package patches this file)" : "Not supported on this firmware", 0};
-        if (lp.equals("error")) return new Object[]{"Patch tool error (see NEMESIS's log)", BAD};
-        if (mounted) return new Object[]{"Patched by LivePatch (no ccNC record)", WARN};
-        if (PATCHES[i][3].length() > 0 && PATCHES[i][3].equals(md5(path))) return new Object[]{"Active (1.x patch)", GOOD};
-        return new Object[]{"Off", 0};
+        if (lp.equals("applied")) return mounted ? new Object[]{"적용됨", GOOD} : new Object[]{"설치됨, 재시작하면 적용", WARN};
+        if (lp.equals("unsupported")) return new Object[]{mounted ? "지원 안 됨 (다른 패키지가 이 파일을 고침)" : "이 펌웨어에서 지원 안 됨", 0};
+        if (lp.equals("error")) return new Object[]{"패치 도구 오류 (NEMESIS 기록 확인)", BAD};
+        if (mounted) return new Object[]{"LivePatch로 고쳐짐 (ccNC 기록 없음)", WARN};
+        if (PATCHES[i][3].length() > 0 && PATCHES[i][3].equals(md5(path))) return new Object[]{"적용됨 (1.x 패치)", GOOD};
+        return new Object[]{"꺼짐", 0};
     }
 
     static final String STOCK_LAUNCHER = "com.android.launcher3";
@@ -802,7 +800,7 @@ public final class DevMenu {
             android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_MAIN)
                     .addCategory(android.content.Intent.CATEGORY_HOME).setPackage(STOCK_LAUNCHER);
             if (c.getPackageManager().resolveActivity(i, 0) == null) i = c.getPackageManager().getLaunchIntentForPackage(STOCK_LAUNCHER);
-            if (i == null) { android.widget.Toast.makeText(c, "Stock home not found", android.widget.Toast.LENGTH_SHORT).show(); return; }
+            if (i == null) { android.widget.Toast.makeText(c, "순정 홈을 찾을 수 없습니다", android.widget.Toast.LENGTH_SHORT).show(); return; }
             c.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
         } catch (Throwable t) { Log.w(TAG, "stock home", t); }
     }
@@ -821,7 +819,20 @@ public final class DevMenu {
         return null;
     }
 
-    static String cap(String s) { return s == null || s.isEmpty() ? "" : Character.toUpperCase(s.charAt(0)) + s.substring(1); }
+    static String brandName(Context c) {
+        String b = Fonts.brand(c);
+        return "hyundai".equals(b) ? "현대" : "kia".equals(b) ? "기아" : "genesis".equals(b) ? "제네시스" : b == null ? "" : b;
+    }
+
+    /** dev.ccnc.<name>의 한글 이름. 모르는 앱은 원래 이름 그대로. */
+    static String appName(String s) {
+        String[][] n = {{"home", "홈"}, {"settings", "환경설정"}, {"climate", "공조"}, {"media", "미디어"}, {"weather", "날씨"}, {"phone", "전화"},
+                {"radio", "라디오"}, {"voicememo", "음성 메모"}, {"profile", "프로필"}, {"ev", "전기차"}, {"phev", "플러그인 하이브리드"}, {"navi", "내비게이션"}};
+        for (String[] x : n) if (x[0].equals(s)) return x[1];
+        return s;
+    }
+
+    static String freeOf(long free, long total) { return total + " MB 중 " + free + " MB 남음"; }
 
     /** The whole file (read() stops at 4 KB). */
     static String readAll(String path) {
@@ -838,11 +849,11 @@ public final class DevMenu {
 
     static String brandSource() {
         String o = prop("persist.sys.ccnc.brand");
-        if (o != null) return "override persist.sys.ccnc.brand";
+        if (o != null) return "직접 지정 persist.sys.ccnc.brand";
         String p = prop("ro.build.product");
-        if (p != null && (p.startsWith("CVEV") || p.startsWith("CEEV") || p.startsWith("NEEV"))) return "firmware " + p.substring(0, 4);
+        if (p != null && (p.startsWith("CVEV") || p.startsWith("CEEV") || p.startsWith("NEEV"))) return "펌웨어 " + p.substring(0, 4);
         String b = prop("ro.product.brand");
-        return b != null ? "ro.product.brand " + b : "default";
+        return b != null ? "ro.product.brand " + b : "기본값";
     }
 
     static String themeId() { return themeIdStatic; }
@@ -931,7 +942,7 @@ public final class DevMenu {
 
     static String dur(long ms) {
         long m = ms / 60000, h = m / 60, d = h / 24;
-        return d > 0 ? d + " d " + (h % 24) + " h" : h > 0 ? h + " h " + (m % 60) + " min" : m + " min";
+        return d > 0 ? d + "일 " + (h % 24) + "시간" : h > 0 ? h + "시간 " + (m % 60) + "분" : m + "분";
     }
 
     private static Context appCtx;
