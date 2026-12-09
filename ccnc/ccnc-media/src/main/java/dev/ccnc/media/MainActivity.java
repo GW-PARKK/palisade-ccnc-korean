@@ -202,6 +202,9 @@ public final class MainActivity extends Activity implements Media.Source.Listene
     // ---- drawing helpers ----
 
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    /** Text only: text() sets its colour and alpha. Pictures use p, which stays opaque (a shared paint left the
+     *  cover and the buttons at the 50 % of the last grey text from the second frame on). */
+    private final Paint tp = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /** 9-slice of a ".9.png" (1px marker border stripped), fixed corner size c. */
     private void slice(Canvas cv, Bitmap b, float x, float y, float w, float h, int c, Paint paint) {
@@ -221,11 +224,11 @@ public final class MainActivity extends Activity implements Media.Source.Listene
 
     private void text(Canvas cv, String t, float x, float baseline, float w, int size, int weight, int color) {
         if (!has(t)) return;
-        p.setTypeface(Fonts.get(this, weight));
-        p.setTextSize(size);
-        p.setColor(color);
-        p.setAlpha(Color_a(color));
-        cv.drawText(TextUtils.ellipsize(t, new android.text.TextPaint(p), w, TextUtils.TruncateAt.END).toString(), x, baseline, p);
+        tp.setTypeface(Fonts.get(this, weight));
+        tp.setTextSize(size);
+        tp.setColor(color);
+        tp.setAlpha(Color_a(color));
+        cv.drawText(TextUtils.ellipsize(t, new android.text.TextPaint(tp), w, TextUtils.TruncateAt.END).toString(), x, baseline, tp);
     }
 
     private static int Color_a(int c) { return (c >>> 24) & 0xFF; }
@@ -344,9 +347,9 @@ public final class MainActivity extends Activity implements Media.Source.Listene
                 float x = x0 + (i % cols) * (cw + gap), y = top + (i / cols) * (rowH + gap), tx = x + (cw - sz) / 2f;
                 hit[i + 1] = new RectF(x, y, x + cw, y + rowH);
                 thumb(cv, tx, y, sz, k == null ? null : k.art, s[3], 30);
-                p.setTypeface(Fonts.get(getContext(), Fonts.SEMIBOLD));
-                p.setTextSize(27);
-                float w = Math.min(cw, p.measureText(s[0]));
+                tp.setTypeface(Fonts.get(getContext(), Fonts.SEMIBOLD));
+                tp.setTextSize(27);
+                float w = Math.min(cw, tp.measureText(s[0]));
                 text(cv, s[0], x + (cw - w) / 2f, y + sz + 37, cw + 1, 27, Fonts.SEMIBOLD,
                         s[0].equals(current) ? Palette.ACCENT : ink(0xFFFFFFFF, Palette.TEXT));
                 if (down == i + 1) { Paint d = new Paint(); d.setColor(0x26FFFFFF); cv.drawRoundRect(new RectF(tx, y, tx + sz, y + sz), 30, 30, d); }
@@ -423,9 +426,9 @@ public final class MainActivity extends Activity implements Media.Source.Listene
                 float f = Math.min(1f, (float) now.positionMs / now.durationMs);
                 cv.drawRect(104, py, 104 + 1119 * f, py + 4, b);
                 text(cv, mmss(now.positionMs), 104, py + 48, 200, 28, Fonts.REGULAR, ink(0x80FFFFFF, Palette.SUBTEXT));
-                p.setTextSize(28);
+                tp.setTextSize(28);
                 String d = mmss(now.durationMs);
-                text(cv, d, 104 + 1119 - p.measureText(d), py + 48, 200, 28, Fonts.REGULAR, ink(0x80FFFFFF, Palette.SUBTEXT));
+                text(cv, d, 104 + 1119 - tp.measureText(d), py + 48, 200, 28, Fonts.REGULAR, ink(0x80FFFFFF, Palette.SUBTEXT));
             }
             // transport: centred between the last line of text and the progress bar, so it sits the same on any
             // screen height and with or without an album line (a fixed 150 above the bar crowded the artist on the car)
